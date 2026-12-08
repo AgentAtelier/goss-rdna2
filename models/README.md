@@ -18,14 +18,14 @@ The 4 runtime files for `a4-dflash` (`v0.5` GPTQ `W4_G256` trunk + rotated `W4_H
 
 ```bash
 pip install -r requirements-eval.txt
-hf download AgentAtelier/Qwen3.8-27b-rx6800 --local-dir /tmp/goss-hf-bundle
-(cd /tmp/goss-hf-bundle && sha256sum -c SHA256SUMS.txt)
+hf download AgentAtelier/Qwen3.8-27b-rx6800 --local-dir ./goss-hf-bundle
+(cd ./goss-hf-bundle && sha256sum -c SHA256SUMS.txt)
 
 mkdir -p models/trunks models/drafters models/tokenizers
-mv /tmp/goss-hf-bundle/daisyrose-27b-w4h1024-p1g.goss models/trunks/
-mv /tmp/goss-hf-bundle/dflash2-qwen38-27b-w4g256-p1g.g2dm models/drafters/
-mv /tmp/goss-hf-bundle/daisyrose-27b-tokenizer.json \
-   /tmp/goss-hf-bundle/p1g-eu-token-remap-135400.bin models/tokenizers/
+mv ./goss-hf-bundle/daisyrose-27b-w4h1024-p1g.goss models/trunks/
+mv ./goss-hf-bundle/dflash2-qwen38-27b-w4g256-p1g.g2dm models/drafters/
+mv ./goss-hf-bundle/daisyrose-27b-tokenizer.json \
+   ./goss-hf-bundle/p1g-eu-token-remap-135400.bin models/tokenizers/
 
 ./bin/goss-verify models/trunks/daisyrose-27b-w4h1024-p1g.goss --full-sha256
 ```

@@ -18,7 +18,7 @@ All metrics below measured with zero net GTT change (`mem_info_gtt_used` delta =
 | **`a4-dflash`** (GPTQ W4 + `W4_H1024`) | 2K BF16-teacher KLD / 64K KLD | **`0.0825` / `0.0268`** | `mean PPL 2.79`; `10/10` 64K+128K needles |
 | **`a4-dflash`** (GPTQ W4 + `W4_H1024`) | HellaSwag (`N=500`, item-paired) | **`69.6%`** (`348/500`) | Wilson 95% CI `[65.4%, 73.5%]` |
 | **`a4-dflash`** *(earlier RTN 4-bit pack)* | HumanEval (`164` tasks) | **`161/164` (`98.2%`)** | `137.5 tok/s` mean (`131.8` agg decode); not yet rerun on GPTQ pack |
-| **`vnext`** (MLA + INT8 indexer) | `128K` quality-validated / `262K` operational HTTP | **`128K` (`5/5` needles) / `262K` HTTP** | `594.1 tok/s` 128K prefill (`1,688 MiB` free); `358 MiB` free @ `262K` (`0 GiB` H2D; quality not yet measured at `262K`) |
+| **`vnext`** (MLA + INT8 indexer) | `128K` retrieval-validated / `262K` operational HTTP | **`128K` (`5/5` needles) / `262K` HTTP** | `594.1 tok/s` 128K prefill (`1,688 MiB` free); `358 MiB` free @ `262K` (`0 GiB` H2D; quality not yet measured at `262K`) |
 | **`nl4-precision`** (`NL4` GPTQ + `W8_ROW`) | 2K BF16-teacher KLD / HellaSwag (`N=500`) | **`0.0539` / `71.2%`** | `0.0175` 64K KLD; `356/500` HellaSwag |
 
 - **Zero-spill RDNA2 kernels:** `185/185` HIP kernels pass static HSACO verification (`SCR=0, VSpill=0, SSpill=0`) using split-TU compilation (`-mcumode` vs `WGP`).
@@ -29,6 +29,7 @@ All metrics below measured with zero net GTT change (`mem_info_gtt_used` delta =
 ### 1. GPU-free build and verification (requires ROCm compiler, no GPU)
 
 ```bash
+pip install -r requirements.txt
 env ROCR_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= CUDA_VISIBLE_DEVICES= HSA_OVERRIDE_GFX_VERSION= \
   make -j"$(nproc)" all release-check
 ```
@@ -39,14 +40,14 @@ A clean git checkout contains no model weights. Fetch the four files from [`Agen
 
 ```bash
 pip install -r requirements-eval.txt
-hf download AgentAtelier/Qwen3.8-27b-rx6800 --local-dir /tmp/goss-hf-bundle
-(cd /tmp/goss-hf-bundle && sha256sum -c SHA256SUMS.txt)
+hf download AgentAtelier/Qwen3.8-27b-rx6800 --local-dir ./goss-hf-bundle
+(cd ./goss-hf-bundle && sha256sum -c SHA256SUMS.txt)
 
 mkdir -p models/trunks models/drafters models/tokenizers
-mv /tmp/goss-hf-bundle/daisyrose-27b-w4h1024-p1g.goss models/trunks/
-mv /tmp/goss-hf-bundle/dflash2-qwen38-27b-w4g256-p1g.g2dm models/drafters/
-mv /tmp/goss-hf-bundle/daisyrose-27b-tokenizer.json \
-   /tmp/goss-hf-bundle/p1g-eu-token-remap-135400.bin models/tokenizers/
+mv ./goss-hf-bundle/daisyrose-27b-w4h1024-p1g.goss models/trunks/
+mv ./goss-hf-bundle/dflash2-qwen38-27b-w4g256-p1g.g2dm models/drafters/
+mv ./goss-hf-bundle/daisyrose-27b-tokenizer.json \
+   ./goss-hf-bundle/p1g-eu-token-remap-135400.bin models/tokenizers/
 ```
 
 ### 3. Dry-run and launch

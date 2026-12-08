@@ -110,21 +110,47 @@ def test_python_harnesses_and_telemetry() -> None:
     assert run_gpqa_diamond.extract_choice_with_tier("Option A is wrong, unlike B or C, so I am unsure.") == (None, "none")
     assert run_gpqa_diamond.extract_choice("No answer here") is None
 
-    # Run manifest resume guard
+    # Run manifest resume & overwrite guards
     with tempfile.TemporaryDirectory() as tmpd:
         out_d = Path(tmpd)
-        m1 = {"benchmark": "test", "preset": "a4-dflash", "temperature": 0.0}
-        m2 = {"benchmark": "test", "preset": "nl4-precision", "temperature": 0.0}
+        m1 = {
+            "benchmark": "test",
+            "limit": 30,
+            "temperature": 0.0,
+            "server": {"model": "m.goss", "model_payload_sha256": "aaa", "pool_tokens": 65536},
+        }
+        m_ext = {**m1, "limit": 100}
+        m_full = {**m1, "limit": 0}
+        m_bad_sha = {**m1, "limit": 0, "server": {**m1["server"], "model_payload_sha256": "bbb"}}
         eval_stats.verify_or_write_run_manifest(out_d, m1, resume=False)
         (out_d / "responses.jsonl").write_text('{"idx": 0}\n', encoding="utf-8")
-        # Matching resume passes
-        eval_stats.verify_or_write_run_manifest(out_d, m1, resume=True)
-        # Mismatched resume refused
+
+        # Non-resumed run in non-empty directory refused
         try:
-            eval_stats.verify_or_write_run_manifest(out_d, m2, resume=True)
-            raise AssertionError("Mismatched resume manifest should have failed")
+            eval_stats.verify_or_write_run_manifest(out_d, m1, resume=False)
+            raise AssertionError("Non-resumed run with existing responses should fail")
         except ValueError:
             pass
+
+        # Extending limit 30 -> 100 -> 0 (full) succeeds and updates manifest
+        eval_stats.verify_or_write_run_manifest(out_d, m_ext, resume=True)
+        eval_stats.verify_or_write_run_manifest(out_d, m_full, resume=True)
+        assert json.loads((out_d / "run_manifest.json").read_text())["limit"] == 0
+
+        # Shrinking full (0) -> 30 refused
+        try:
+            eval_stats.verify_or_write_run_manifest(out_d, m1, resume=True)
+            raise AssertionError("Shrinking limit on resume should have failed")
+        except ValueError:
+            pass
+
+        # Changed model SHA refused
+        try:
+            eval_stats.verify_or_write_run_manifest(out_d, m_bad_sha, resume=True)
+            raise AssertionError("Mismatched payload SHA on resume should have failed")
+        except ValueError:
+            pass
+
         # Missing manifest refused when responses exist
         (out_d / "run_manifest.json").unlink()
         try:

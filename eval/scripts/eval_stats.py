@@ -87,19 +87,28 @@ def paired_bootstrap_ci(
 
 _IDENTITY_KEYS = (
     "model",
-    "model_path",
-    "model_sha256",
+    "model_header_sha256",
+    "model_payload_sha256",
+    "model_file_bytes",
     "trunk",
-    "preset",
-    "spec_mode",
     "ctx",
-    "pool",
-    "active",
-    "max_draft",
+    "pool_tokens",
+    "active_tokens",
     "ub",
+    "mallard",
+    "mallard_idx_int8",
+    "mallard_block_topk",
+    "w8_gqa",
     "prefill_a4",
     "prefill_pv",
     "prefill_flush",
+    "spec_mode",
+    "max_draft",
+    "mtp",
+    "dmtp",
+    "mtp_steps",
+    "sam",
+    "adaptive_draft",
     "reasoning_format",
     "default_reasoning_effort",
     "default_thinking_budget",
@@ -132,8 +141,18 @@ def verify_or_write_run_manifest(
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = out_dir / "run_manifest.json"
     resp_path = out_dir / responses_filename
+    has_responses = resp_path.is_file() and resp_path.stat().st_size > 0
 
-    if resume and resp_path.is_file():
+    if not resume:
+        if has_responses:
+            raise ValueError(
+                f"Cannot start a non-resumed run in {out_dir}: {responses_filename} already exists "
+                "(pass --resume to extend it or choose a fresh --out directory)."
+            )
+        manifest_path.write_text(json.dumps(dict(manifest), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        return manifest_path
+
+    if has_responses:
         if not manifest_path.is_file():
             raise ValueError(
                 f"Cannot --resume in {out_dir}: missing {manifest_path.name} "
@@ -141,16 +160,30 @@ def verify_or_write_run_manifest(
             )
         stored = json.loads(manifest_path.read_text(encoding="utf-8"))
         mismatches = []
+        limit_expanded = False
         for k, expected_val in manifest.items():
             if k not in stored:
                 mismatches.append(f"{k}: missing in stored manifest (current={expected_val!r})")
-            elif stored[k] != expected_val:
+                continue
+            if k == "limit":
+                prev_lim = int(stored[k])
+                cur_lim = int(expected_val)
+                # limit=0 means full benchmark; allow extending (e.g. 30 -> 100 or 30 -> 0), reject shrinking.
+                valid_ext = (prev_lim == cur_lim) or (cur_lim == 0 and prev_lim > 0) or (prev_lim > 0 and cur_lim > prev_lim)
+                if not valid_ext:
+                    mismatches.append(f"limit: stored={prev_lim!r} cannot be shrunk to current={cur_lim!r}")
+                elif prev_lim != cur_lim:
+                    limit_expanded = True
+                continue
+            if stored[k] != expected_val:
                 mismatches.append(f"{k}: stored={stored[k]!r} != current={expected_val!r}")
         if mismatches:
             raise ValueError(
                 "Cannot --resume: configuration mismatch in run_manifest.json: "
                 + "; ".join(mismatches)
             )
+        if limit_expanded:
+            manifest_path.write_text(json.dumps(dict(manifest), indent=2, sort_keys=True) + "\n", encoding="utf-8")
         return manifest_path
 
     manifest_path.write_text(json.dumps(dict(manifest), indent=2, sort_keys=True) + "\n", encoding="utf-8")

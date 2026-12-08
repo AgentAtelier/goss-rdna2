@@ -60,26 +60,27 @@ Fetch the 4 verified `a4-dflash` files (`v0.5` GPTQ `W4_G256` trunk + rotated `W
 
 ```bash
 pip install -r requirements-eval.txt
-hf download AgentAtelier/Qwen3.8-27b-rx6800 --local-dir /tmp/goss-hf-bundle
-(cd /tmp/goss-hf-bundle && sha256sum -c SHA256SUMS.txt)
+hf download AgentAtelier/Qwen3.8-27b-rx6800 --local-dir ./goss-hf-bundle
+(cd ./goss-hf-bundle && sha256sum -c SHA256SUMS.txt)
 
 mkdir -p models/trunks models/drafters models/tokenizers
-mv /tmp/goss-hf-bundle/daisyrose-27b-w4h1024-p1g.goss models/trunks/
-mv /tmp/goss-hf-bundle/dflash2-qwen38-27b-w4g256-p1g.g2dm models/drafters/
-mv /tmp/goss-hf-bundle/daisyrose-27b-tokenizer.json \
-   /tmp/goss-hf-bundle/p1g-eu-token-remap-135400.bin models/tokenizers/
+mv ./goss-hf-bundle/daisyrose-27b-w4h1024-p1g.goss models/trunks/
+mv ./goss-hf-bundle/dflash2-qwen38-27b-w4g256-p1g.g2dm models/drafters/
+mv ./goss-hf-bundle/daisyrose-27b-tokenizer.json \
+   ./goss-hf-bundle/p1g-eu-token-remap-135400.bin models/tokenizers/
 
 ./bin/goss-verify models/trunks/daisyrose-27b-w4h1024-p1g.goss --full-sha256
 ```
 
 ### Option B: Pack an RTN Trunk from BF16 Safetensors
 
-`packers/pack_cli.py trunk` produces an **RTN** (round-to-nearest) `SymW4G256` trunk and defaults to a `W8_ROW` `lm_head` (`--head-tier w8`). To produce a rotated `W4_H1024` head instead, pass `--head-tier w4` (with Hadamard enabled by default) and write to a distinct filename so it is never confused with the GPTQ-calibrated flagship file:
+`packers/pack_cli.py trunk` produces an **RTN** (round-to-nearest) `SymW4G256` trunk and defaults to a `W8_ROW` `lm_head` (`--head-tier w8_row`). To produce a rotated `W4_H1024` head instead, pass `--head-tier w4_g256 --head-h1024` and write to a distinct filename so it is never confused with the GPTQ-calibrated flagship file:
 
 ```bash
 python3 packers/pack_cli.py trunk \
   --src /path/to/DaisyRose-27B \
-  --head-tier w4 \
+  --head-tier w4_g256 \
+  --head-h1024 \
   --out models/trunks/daisyrose-27b-rtn-w4h1024-p1g.goss
 
 ./bin/goss-verify models/trunks/daisyrose-27b-rtn-w4h1024-p1g.goss --full-sha256

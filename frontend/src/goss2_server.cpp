@@ -7,6 +7,7 @@
 #include "goss_request.hpp"
 #include "goss_sam.hpp"
 #include "goss_tokenizer.hpp"
+#include "goss_validate.h"
 
 #include <cpp-httplib/httplib.h>
 #include <nlohmann/json.hpp>
@@ -17,6 +18,7 @@
 #include <chrono>
 #include <cmath>
 #include <csignal>
+#include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -467,6 +469,25 @@ public:
           sam_min_match_(cfg.sam_min_match) {
         auto remap = goss::GossTokenizer::read_goss_remap(cfg.spine.model_path);
         tokenizer.load(cfg.tokenizer, remap);
+        {
+            goss::GossHeader hdr{};
+            std::ifstream mf(cfg.spine.model_path, std::ios::binary);
+            if (mf.read(reinterpret_cast<char *>(&hdr), sizeof(hdr)) &&
+                std::memcmp(hdr.magic, goss::GOSS_MAGIC, 4) == 0) {
+                model_header_sha256_ = goss::hex32(hdr.header_dir_sha256);
+                bool has_payload_sha = false;
+                for (uint8_t b : hdr.payload_sha256) {
+                    if (b != 0u) {
+                        has_payload_sha = true;
+                        break;
+                    }
+                }
+                if (has_payload_sha) {
+                    model_payload_sha256_ = goss::hex32(hdr.payload_sha256);
+                }
+                model_file_bytes_ = hdr.file_bytes;
+            }
+        }
         const uint32_t vocab_size = static_cast<uint32_t>(tokenizer.vocab_size());
         const auto spec_plan = build_spec_plan(cfg, vocab_size);
         for (const auto & w : spec_plan.warnings) {
@@ -576,6 +597,9 @@ public:
     goss2::W8GqaMode w8_gqa_mode() const noexcept { return w8_gqa_mode_; }
     uint32_t mtp_steps() const noexcept { return mtp_steps_; }
     uint32_t pool_tokens() const noexcept { return pool_tokens_; }
+    const std::string & model_header_sha256() const noexcept { return model_header_sha256_; }
+    const std::string & model_payload_sha256() const noexcept { return model_payload_sha256_; }
+    uint64_t model_file_bytes() const noexcept { return model_file_bytes_; }
 
     Result generate(const Request & req, const Emit & emit, const std::function<bool()> & writable) {
         std::lock_guard lock(mutex_);
@@ -1138,6 +1162,9 @@ private:
     bool adaptive_draft_ = false;
     uint32_t eff_max_draft_ = 7u;
     std::string spec_mode_ = "none";
+    std::string model_header_sha256_;
+    std::string model_payload_sha256_;
+    uint64_t model_file_bytes_ = 0u;
     const int sam_min_match_;
     bool spec_enabled_ = false;
     std::mutex mutex_;
@@ -1266,7 +1293,11 @@ void setup_routes(httplib::Server & server, Model & model, const Config & cfg) {
         }
     });
     server.Get("/health", [&](const auto &, auto & out) {
-        reply(out, {{"status", "ok"}, {"model", model.name}, {"ctx", cfg.spine.ledger.ctx_len},
+        reply(out, {{"status", "ok"}, {"model", model.name},
+                    {"model_header_sha256", model.model_header_sha256()},
+                    {"model_payload_sha256", model.model_payload_sha256()},
+                    {"model_file_bytes", model.model_file_bytes()},
+                    {"ctx", cfg.spine.ledger.ctx_len},
                     {"pool_tokens", model.pool_tokens()},
                     {"active_tokens", cfg.spine.ledger.active_tokens},
                     {"ub", cfg.spine.ledger.ub},

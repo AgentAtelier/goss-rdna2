@@ -46,7 +46,7 @@ Corpus: `corpus_ext_131k` (`--tranche 65536 --match-tail 128000 --score-len 512`
 | **`vnext`** *(GPTQ pack)* | `MLA idx_i8=1 blk=8` | `0.069452` | — / `467/512` | — | `609.0 tok/s` (`0.00 GiB`) | `5/5` | `5/5` (**`0.000 GiB`**) |
 | **`mallard`** *(cross-base)* | `MLA active=4096` | `0.065688` | `0.3025` / `467/512` | `2.0765` | `338.8 tok/s` (`0.00 GiB`) | `5/5` | `5/5` (**`0.000 GiB`**) |
 
-- **Quality-validated context vs. maximum operational context:** `vnext` is quality-validated through **`128K`** (`594.1 tok/s` prefill at `126,221` tokens, `0.00 GiB` H2D, `5/5` 128K needles, `1,688 MiB` free VRAM). At **`262K` (`CTX=262144`, `POOL=16384`)**, `vnext` has passed VRAM allocation and multi-turn HTTP operation (`358 MiB` free VRAM, `0 GiB` H2D), but retrieval and KLD quality have not yet been measured at `262K`.
+- **Retrieval-validated context vs. maximum operational context:** `vnext` is retrieval-validated through **`128K`** (`594.1 tok/s` prefill at `126,221` tokens, `0.00 GiB` H2D, `5/5` 128K needles, `1,688 MiB` free VRAM). At **`262K` (`CTX=262144`, `POOL=16384`)**, `vnext` has passed VRAM allocation and multi-turn HTTP operation (`358 MiB` free VRAM, `0 GiB` H2D), but retrieval and KLD quality have not yet been measured at `262K`.
 
 ---
 
@@ -138,7 +138,7 @@ Sampling: `reasoning_effort=medium`, `thinking_budget=4096`, `max_tokens=6144`, 
 1. **Numerical fidelity does not guarantee downstream task gains:** `nl4-precision` cuts 2K KLD by `63.6%` relative to the RTN W4 pack, yet did not score higher on these 30-item IFBench and GPQA slices.
 2. **Paired 30-item slices do not prove equivalence:** Wide confidence intervals and McNemar `p = 0.625` / `1.000` show these slices are too small to rule out meaningful task differences.
 3. **30-item subsets are not full benchmarks:** Deterministic `0..29` slices do not substitute for full `300`-prompt IFBench or `198`-question GPQA Diamond runs.
-4. **Upstream comparisons require matched protocols:** Comparing against official DaisyRose-27B numbers requires matching thinking budgets (`4096`), `max_tokens` (`6144`), and sampling parameters.
+4. **Upstream comparisons require matched protocols:** Comparing against official `DaisyRose-27B` numbers requires matching the reference evaluation's thinking budget, max-token limit, and sampling protocol. Goss's `4096`-token thinking budget and `6144`-token `max_tokens` limit were chosen for our evaluation runs and may differ from RadixArk's evaluation setup.
 5. **GPTQ flagship pack pending downstream reruns:** HumanEval, IFBench, and GPQA Diamond have not yet been rerun on the promoted `v0.5 + W4_H1024` GPTQ pack (`a4-dflash` GPTQ is currently certified on 2K/64K KLD, 64K/128K needles, HellaSwag `N=500`, and live HTTP throughput/parity).
 
 *Full-dataset `--resume` extension commands (note: `run_humaneval.py` requires `--allow-unsafe-code-exec` inside an isolated container/VM):*
