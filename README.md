@@ -44,6 +44,24 @@ Reference envelope for every row: `197 W` cap + `-75 mV` (`sclk_med = 2320 MHz`)
 - **Zero-spill RDNA2 kernels:** `185/185` HIP kernels pass static HSACO verification (`SCR=0, VSpill=0, SSpill=0`) using split-TU compilation (`-mcumode` vs `WGP`).
 - **GPU-free build & verification:** Compilation (using ROCm `hipcc`), unit/ASan suites, HSACO audits, and `--dry-run` VRAM ledger validation all run without an attached GPU.
 
+### Third-party client measurement
+
+Our own harness is one thing; a client we did not write is another. The published bundle timed with
+`llamaperf-bench` **1.1.0**, unmodified, on its `standard-1` workload (`570`-token prose prompt, `256`
+tokens, 1 warmup + 5 measured runs, one request at a time), still on this board at `197 W` / `-75 mV`:
+
+| Arm (`/health` `spec_mode`) | Decode | Prompt | TTFT | `64K`-context decode |
+|---|---:|---:|---:|---:|
+| `minimal` preset, `SAM=0` (`none`) | **`30.7 tok/s`** | `704.7 tok/s` | `809 ms` | `27.9 tok/s` |
+| `a4-dflash` (`dflash2+sam`, `τ=3.20`) | **`72.2 tok/s`** | `698.5 tok/s` | `816 ms` | `59.8 tok/s` |
+
+Both arms loaded the same published trunk digest (`21a14dbd...`; `/health` reports
+`model_payload_sha256 7bb8f64c...`), and their prefill rates agree to `1%` as a check that they did. Raw
+client output, depth sweeps to `64K`, token-accounting probes, telemetry and the full conditions:
+[`AgentAtelier/goss-research` → `data/llamaperf_20261208`](https://github.com/AgentAtelier/goss-research/tree/main/data/llamaperf_20261208).
+These rows are **not** comparable to the tables above — `standard-1` runs at the shipped reasoning defaults,
+so most of its `256` tokens are thinking tokens rather than answer text.
+
 ## Quick Verify, Download & Launch
 
 ### 1. GPU-free build and verification (requires ROCm compiler, no GPU)

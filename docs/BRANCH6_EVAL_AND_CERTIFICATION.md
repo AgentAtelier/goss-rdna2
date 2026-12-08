@@ -110,8 +110,9 @@ All 7 presets launched cleanly via `./presets/launch.sh <preset>` (`NO_SHA256=1`
 
 ## 6. Window 4: Flagship Quality & Agentic Certification (`197 W / -75 mV`)
 
-### Full HumanEval (`164/164`) — `a4-dflash`
+### Full HumanEval (`164/164`) — `a4-dflash` (RTN pack)
 - **Conditions:** `REASONING_EFFORT=medium`, `THINKING_BUDGET=4096`, `DEFAULT_MAX_TOKENS=6144`, `temperature=0.0`, `--timeout 300`.
+- **Pack:** the earlier RTN `W4_G256` + `W4_H1024` trunk (`daisyrose-27b-v0-w4head-h1024.goss`, `.goss` v1). HumanEval has **not** been rerun on the promoted GPTQ `v0.5` trunk (`daisyrose-27b-w4h1024-p1g.goss`, `21a14dbd...`); the two are different artifacts rather than one artifact in two containers — see the [provenance audit](https://github.com/AgentAtelier/goss-research/blob/main/AUDIT_ARTIFACT_PROVENANCE_20261208.md).
 - **Result:** **`161/164` (`98.17%`, Wilson 95% CI `[94.76%, 99.38%]`)** — identical failure set (`HumanEval/38, /50, /145`) to Dec 4 baseline, **`mean_decode_tok_s = 137.53`** (`median 137.08`), `mean_spec_tau = 5.647`, `7,571` SAM hits, `0` budget hits, `0` `length` truncations, **`983.54 s`** wall (`-13.6%` faster than Dec 4 `1,137.76 s` at `215 W / 0 mV`). **Gate (`>= 160/164`): PASS.**
 
 ### Paired IFBench (`30/300` Slice) & GPQA Diamond (`30/198` Slice) — `a4-dflash` vs `nl4-precision`
