@@ -19,10 +19,10 @@ Named launch presets for the 7 release build roster profiles (`a4-dflash`, `a4-m
 
 | Preset | Trunk & Head | KV / Attention | Drafter(s) | Primary Role |
 |---|---|---|---|---|
-| `a4-dflash` | `W4` + `W4_H1024` + `W4A4 all` (`PV3`) | Paged `Q8/Q8` (`--pool auto`), `active=16K` | `DFlash2` + `SAM` (`adaptive`) | Primary daily / code throughput |
+| `a4-dflash` | `W4` + `W4_H1024` + `W4A4 all` (`PV3`) | Paged `Q8/Q8` (`--pool auto`), `active=16K` | `DFlash2` + `SAM` (`adaptive`) | General-purpose throughput preset |
 | `a4-mtp` | `W4` + `W4_H1024` + `W4A4 all` (`PV3`) | Paged `Q8/Q8` (`--pool auto`), `active=16K` | `Native MTP k=2` + `SAM` | Long-pool (`~90K`) prose & zero-miss |
-| `mallard` | `Obit-Mallard` `W4` + `W4_H1024` + `W4A4 all` | `.g2ml` MLA (`active=4K`) + `W8 o` | `DFlash2` + `SAM` (`adaptive`) | Ultra-long `128K` in VRAM (`0` H2D) |
-| `vnext` | `DaisyRose` `W4` + `W4_H1024` + `W4A4 all` | Distilled `.g2ml` (`idx_int8=1`, `blk=8`) + `W8 o` | `MTP k=2` + `MALL-DMTP` (`--max-draft 3`) + `SAM` | Flagship `128K` / `262K` MLA thesis |
+| `mallard` | `Obit-Mallard` `W4` + `W4_H1024` + `W4A4 all` | `.g2ml` MLA (`active=4K`) + `W8 o` | `DFlash2` + `SAM` (`adaptive`) | `128K` in VRAM (`0` H2D) |
+| `vnext` | `DaisyRose` `W4` + `W4_H1024` + `W4A4 all` | Distilled `.g2ml` (`idx_int8=1`, `blk=8`) + `W8 o` | `MTP k=2` + `MALL-DMTP` (`--max-draft 3`) + `SAM` | `128K` / `262K` MLA configuration |
 | `oracle` | `W4` + `W8_ROW` + `W4A8` (`FP32 P@V`) | Paged `Q8/Q8` (`--pool auto`) + `W8 kvo` | None (`--no-sam`) | Non-speed parity & quality baseline |
 | `nl4-precision` | `NL4-I8-G256 v2` (`W8_ROW`) + `FP32 P@V` | Paged `Q8/Q8` (`--pool auto`) + `W8 kvo` | `Native MTP k=2` + `SAM` | Quantization quality build |
 | `minimal` | `W4` + `W4_H1024` + `W4A4 all` (`PV3`) | Paged `Q8/Q8` (`--pool auto`), `active=16K` | `SAM` only | Minimal standalone max-pool baseline |

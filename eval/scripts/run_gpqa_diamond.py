@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""GPQA Diamond (fingertap/GPQA-Diamond, 198 questions) runner & scorer for goss-server."""
+"""GPQA Diamond runner & scorer for goss-server.
+
+Uses Hugging Face dataset `fingertap/GPQA-Diamond` (`test` split, 198 questions,
+pre-formatted multiple-choice items with A/B/C/D options and letter answer labels),
+a derivative of `Idavidrein/gpqa`.
+"""
 
 from __future__ import annotations
 
@@ -11,45 +16,67 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from eval_stats import require_key, wilson_ci  # noqa: E402
+from eval_stats import (  # noqa: E402
+    aggregate_throughput,
+    fetch_server_identity,
+    require_key,
+    verify_or_write_run_manifest,
+    wilson_ci,
+)
 
 DATASET_NAME = "fingertap/GPQA-Diamond"
 EXPECTED_COUNT = 198
 CLOSE_TAG = "</think>"
 
 
-def extract_choice(raw_content: str) -> Optional[str]:
-    """Extract A/B/C/D answer choice in strict priority order."""
+def extract_choice_with_tier(raw_content: str) -> Tuple[Optional[str], str]:
+    """Extract A/B/C/D answer choice and return `(choice, extractor_tier)`."""
     text = raw_content.strip()
     if CLOSE_TAG in text:
         text = text.rsplit(CLOSE_TAG, 1)[-1].strip()
     if not text:
-        return None
+        return None, "none"
 
     m_all = re.findall(r"(?i)\bAnswer\s*[:\-]\s*\(?([A-D])\)?(?!\w)", text)
     if m_all:
-        return m_all[-1].upper()
+        return m_all[-1].upper(), "answer_colon"
 
     m_box = re.findall(r"\\boxed\{\s*\(?([A-D])\)?\s*\}", text, flags=re.IGNORECASE)
     if m_box:
-        return m_box[-1].upper()
+        return m_box[-1].upper(), "boxed"
 
     m_final = re.findall(r"(?i)final\s+answer[^A-D\n]{0,30}\(?([A-D])\)?(?!\w)", text)
     if m_final:
-        return m_final[-1].upper()
+        return m_final[-1].upper(), "final_answer"
 
+    # Tightened fallback: only accept the last non-empty line if it is a standalone
+    # letter or ends with an explicit conclusion phrase (avoid picking letters from
+    # prose discussing multiple options).
     last_para = [p.strip() for p in text.splitlines() if p.strip()]
-    tail = last_para[-1] if last_para else text
-    m_tail = re.findall(r"(?<![A-Za-z0-9_])([A-D])(?![A-Za-z0-9_])", tail)
-    if m_tail:
-        return m_tail[-1].upper()
-    return None
+    if last_para:
+        tail = last_para[-1]
+        m_standalone = re.match(r"^[\*\(\[]*\s*([A-D])\s*[\)\]\*\.!]*$", tail)
+        if m_standalone:
+            return m_standalone.group(1).upper(), "tail_fallback"
+        m_conc = re.search(
+            r"(?i)(?:therefore|thus|hence|so|choose|select|option|choice)\s+(?:is\s+)?[\*\(\[]*([A-D])[\)\]\*]*\s*\.?\s*$",
+            tail,
+        )
+        if m_conc:
+            return m_conc.group(1).upper(), "tail_fallback"
+    return None, "none"
+
+
+def extract_choice(raw_content: str) -> Optional[str]:
+    """Extract A/B/C/D answer choice in strict priority order."""
+    choice, _tier = extract_choice_with_tier(raw_content)
+    return choice
 
 
 def run_check_only() -> int:
@@ -62,16 +89,19 @@ def run_check_only() -> int:
         assert ans in {"A", "B", "C", "D"}, f"Bad gold answer at idx {i}: {ans!r}"
         assert len(item["question"].strip()) > 10, f"Empty question at idx {i}"
 
-    assert extract_choice("We compute the barrier height.\n\nAnswer: C") == "C"
-    assert extract_choice("After eliminating A, B, and D:\nAnswer: (b)") == "B"
-    assert extract_choice("Therefore the result is \\boxed{D}.") == "D"
-    assert extract_choice("Wait final answer: (A)") == "A"
-    assert extract_choice("My final answer is D.") == "D"
-    assert extract_choice("Option C looks tempting, wait Option B matches 2x.\nTherefore B") == "B"
-    assert extract_choice("Some prose before </think>Answer: A") == "A"
-    assert extract_choice("Incomplete thinking with no answer") is None
+    assert extract_choice_with_tier("We compute the barrier height.\n\nAnswer: C") == ("C", "answer_colon")
+    assert extract_choice_with_tier("After eliminating A, B, and D:\nAnswer: (b)") == ("B", "answer_colon")
+    assert extract_choice_with_tier("Therefore the result is \\boxed{D}.") == ("D", "boxed")
+    assert extract_choice_with_tier("Wait final answer: (A)") == ("A", "final_answer")
+    assert extract_choice_with_tier("My final answer is D.") == ("D", "final_answer")
+    assert extract_choice_with_tier("Option C looks tempting, wait Option B matches 2x.\nTherefore B") == ("B", "tail_fallback")
+    assert extract_choice_with_tier("Some prose before </think>Answer: A") == ("A", "answer_colon")
+    assert extract_choice_with_tier("Incomplete thinking with no answer") == (None, "none")
+    # Adversarial prose discussing options without a clear selection must not match
+    assert extract_choice_with_tier("Option A looks tempting, unlike B or C, so neither is clearly right.") == (None, "none")
+    assert extract_choice_with_tier("We rule out D and compare A against B in detail.") == (None, "none")
 
-    print(f"[PASS] GPQA Diamond --check-only: {len(ds)}/{EXPECTED_COUNT} valid questions + 8 extractor fixtures")
+    print(f"[PASS] GPQA Diamond --check-only: {len(ds)}/{EXPECTED_COUNT} valid questions + 10 extractor fixtures")
     return 0
 
 
@@ -98,6 +128,25 @@ def run_eval(args: argparse.Namespace) -> int:
     if args.limit > 0:
         ds = ds[: args.limit]
 
+    base_url = args.url or f"http://127.0.0.1:{args.port}"
+    server_identity = fetch_server_identity(base_url)
+    manifest = {
+        "benchmark": "fingertap/GPQA-Diamond",
+        "dataset_name": DATASET_NAME,
+        "dataset_split": "test",
+        "dataset_count": EXPECTED_COUNT,
+        "limit": args.limit,
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 1.5,
+        "max_tokens": args.max_tokens,
+        "thinking_budget": args.thinking_budget,
+        "server": server_identity,
+    }
+    verify_or_write_run_manifest(out_dir, manifest, resume=args.resume)
+
     done: Dict[int, dict] = {}
     if args.resume and resp_path.is_file():
         for line in resp_path.read_text(encoding="utf-8").splitlines():
@@ -105,7 +154,6 @@ def run_eval(args: argparse.Namespace) -> int:
                 rec = json.loads(line)
                 done[int(rec["idx"])] = rec
 
-    base_url = args.url or f"http://127.0.0.1:{args.port}"
     t_all = time.monotonic()
     with open(resp_path, "a", encoding="utf-8") as outf:
         for idx, item in enumerate(ds):
@@ -146,13 +194,14 @@ def run_eval(args: argparse.Namespace) -> int:
             timings = require_key(resp, "timings", f"gpqa:{idx}")
             usage = require_key(resp, "usage", f"gpqa:{idx}")
 
-            pred = extract_choice(content)
+            pred, tier = extract_choice_with_tier(content)
             gold = str(item["answer"]).strip().upper()
             correct = (pred == gold)
             rec = {
                 "idx": idx,
                 "gold": gold,
                 "extracted": pred,
+                "extractor_tier": tier,
                 "correct": correct,
                 "finish_reason": require_key(ch, "finish_reason", f"gpqa:{idx}"),
                 "budget_hit": bool(require_key(timings, "thinking_budget_hit", f"gpqa:{idx}")),
@@ -186,8 +235,15 @@ def run_eval(args: argparse.Namespace) -> int:
     bud = [r for r in recs if r["budget_hit"]]
     dec_rates = [r["decode_tok_s"] for r in recs if r["decode_tok_s"] > 0]
     taus = [r["spec_tau"] for r in recs if r["spec_tau"] > 0]
+    agg = aggregate_throughput(recs)
+    tier_counts: Dict[str, int] = {}
+    for r in recs:
+        t_name = str(r.get("extractor_tier", "unknown"))
+        tier_counts[t_name] = tier_counts.get(t_name, 0) + 1
     summary = {
         "benchmark": "fingertap/GPQA-Diamond",
+        "upstream_source": "Idavidrein/gpqa (pre-formatted A-D derivative)",
+        "dataset_split": "test",
         "total": n_tot,
         "expected_total": len(ds),
         "full_dataset_total": EXPECTED_COUNT,
@@ -196,15 +252,20 @@ def run_eval(args: argparse.Namespace) -> int:
         "accuracy_pct": (100.0 * n_cor / n_tot) if n_tot else 0.0,
         "wilson_95_ci": [round(ci_lo, 4), round(ci_hi, 4)],
         "parse_failures": sum(1 for r in recs if r["extracted"] is None),
+        "fallback_extractions": tier_counts.get("tail_fallback", 0),
+        "extractor_tier_counts": tier_counts,
         "natural_closed_count": len(nat),
         "natural_closed_correct": sum(1 for r in nat if r["correct"]),
         "budget_hit_count": len(bud),
         "budget_hit_correct": sum(1 for r in bud if r["correct"]),
         "finish_length": sum(1 for r in recs if r["finish_reason"] == "length"),
         "mean_completion_tokens": round(statistics.mean(r["completion_tokens"] for r in recs), 1) if recs else 0.0,
+        "total_completion_tokens": agg["total_completion_tokens"],
         "mean_thinking_tokens": round(statistics.mean(r["thinking_tokens"] for r in recs), 1) if recs else 0.0,
         "mean_decode_tok_s": round(statistics.mean(dec_rates), 2) if dec_rates else 0.0,
         "median_decode_tok_s": round(statistics.median(dec_rates), 2) if dec_rates else 0.0,
+        "aggregate_decode_tok_s": agg["aggregate_decode_tok_s"],
+        "aggregate_wall_tok_s": agg["aggregate_wall_tok_s"],
         "mean_spec_tau": round(statistics.mean(taus), 3) if taus else 0.0,
         "total_sam_hits": sum(r["sam_hits"] for r in recs),
         "wall_s": round(time.monotonic() - t_all, 2),

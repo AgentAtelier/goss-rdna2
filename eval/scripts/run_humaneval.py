@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -20,7 +21,13 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from eval_stats import require_key, wilson_ci  # noqa: E402
+from eval_stats import (  # noqa: E402
+    aggregate_throughput,
+    fetch_server_identity,
+    require_key,
+    verify_or_write_run_manifest,
+    wilson_ci,
+)
 
 DATASET_NAME = "openai/openai_humaneval"
 EXPECTED_COUNT = 164
@@ -54,9 +61,26 @@ def extract_python_code(raw_content: str, prompt: str, entry_point: str) -> str:
     return prompt.rstrip() + "\n" + candidate + "\n"
 
 
+def _apply_child_rlimits(cpu_seconds: int = 12) -> None:
+    """Best-effort runaway-process guard (NOT an OS/filesystem/network security sandbox)."""
+    try:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (16 * 1024 * 1024, 16 * 1024 * 1024))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+    except Exception:
+        pass
+
+
 def execute_humaneval_test(
     code: str, test_code: str, entry_point: str, timeout_s: float = 10.0
 ) -> tuple[bool, str]:
+    """Execute model-generated Python in an isolated-mode subprocess with a timeout.
+
+    Warning: `python3 -I` + temporary cwd + resource limits do NOT provide OS,
+    filesystem, or network sandboxing. Run untrusted completions inside a container or VM.
+    """
     program = f"{code}\n\n{test_code}\n\ncheck({entry_point})\n"
     with tempfile.TemporaryDirectory(prefix="he_exec_") as tmpd:
         try:
@@ -67,6 +91,7 @@ def execute_humaneval_test(
                 capture_output=True,
                 timeout=timeout_s,
                 cwd=tmpd,
+                preexec_fn=_apply_child_rlimits if os.name == "posix" else None,
             )
             if proc.returncode == 0:
                 return True, ""
@@ -131,6 +156,14 @@ def post_chat(url: str, payload: dict, timeout_s: float) -> dict:
 
 
 def run_eval(args: argparse.Namespace) -> int:
+    if not (args.allow_unsafe_code_exec or os.environ.get("GOSS_ALLOW_UNSAFE_CODE_EXEC") == "1"):
+        raise SystemExit(
+            "[fatal] Refusing to execute arbitrary model-generated Python without explicit acknowledgement.\n"
+            "execute_humaneval_test() uses `python3 -I`, a temporary directory, timeout, and POSIX rlimits,\n"
+            "which do NOT provide OS, filesystem, or network sandboxing. Run inside an isolated container or VM\n"
+            "and pass --allow-unsafe-code-exec (or set GOSS_ALLOW_UNSAFE_CODE_EXEC=1)."
+        )
+
     from datasets import load_dataset
 
     out_dir = Path(args.out)
@@ -141,6 +174,20 @@ def run_eval(args: argparse.Namespace) -> int:
     if args.limit > 0:
         ds = ds[: args.limit]
 
+    base_url = args.url or f"http://127.0.0.1:{args.port}"
+    server_identity = fetch_server_identity(base_url)
+    manifest = {
+        "benchmark": "openai/openai_humaneval",
+        "dataset_name": DATASET_NAME,
+        "dataset_count": EXPECTED_COUNT,
+        "limit": args.limit,
+        "temperature": args.temperature,
+        "max_tokens": args.max_tokens,
+        "thinking_budget": args.thinking_budget,
+        "server": server_identity,
+    }
+    verify_or_write_run_manifest(out_dir, manifest, resume=args.resume)
+
     done: Dict[str, dict] = {}
     if args.resume and resp_path.is_file():
         for line in resp_path.read_text(encoding="utf-8").splitlines():
@@ -148,7 +195,6 @@ def run_eval(args: argparse.Namespace) -> int:
                 rec = json.loads(line)
                 done[rec["task_id"]] = rec
 
-    base_url = args.url or f"http://127.0.0.1:{args.port}"
     t_all = time.monotonic()
     with open(resp_path, "a", encoding="utf-8") as outf:
         for idx, item in enumerate(ds):
@@ -226,6 +272,7 @@ def run_eval(args: argparse.Namespace) -> int:
     ci_lo, ci_hi = wilson_ci(n_pass, n_tot) if n_tot else (0.0, 0.0)
     dec_rates = [r["decode_tok_s"] for r in recs if r["decode_tok_s"] > 0]
     taus = [r["spec_tau"] for r in recs if r["spec_tau"] > 0]
+    agg = aggregate_throughput(recs)
     summary = {
         "benchmark": "openai/openai_humaneval",
         "total": n_tot,
@@ -237,8 +284,11 @@ def run_eval(args: argparse.Namespace) -> int:
         "thinking_budget_hits": sum(1 for r in recs if r["budget_hit"]),
         "finish_length": sum(1 for r in recs if r["finish_reason"] == "length"),
         "mean_completion_tokens": round(statistics.mean(r["completion_tokens"] for r in recs), 1) if recs else 0.0,
+        "total_completion_tokens": agg["total_completion_tokens"],
         "mean_decode_tok_s": round(statistics.mean(dec_rates), 2) if dec_rates else 0.0,
         "median_decode_tok_s": round(statistics.median(dec_rates), 2) if dec_rates else 0.0,
+        "aggregate_decode_tok_s": agg["aggregate_decode_tok_s"],
+        "aggregate_wall_tok_s": agg["aggregate_wall_tok_s"],
         "mean_spec_tau": round(statistics.mean(taus), 3) if taus else 0.0,
         "total_sam_hits": sum(r["sam_hits"] for r in recs),
         "wall_s": round(time.monotonic() - t_all, 2),
@@ -261,6 +311,11 @@ def main() -> int:
     ap.add_argument("--max-tokens", type=int, default=6144)
     ap.add_argument("--thinking-budget", type=int, default=None)
     ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument(
+        "--allow-unsafe-code-exec",
+        action="store_true",
+        help="Required to execute model-generated Python (no OS/network/FS sandbox; run inside a container/VM).",
+    )
     args = ap.parse_args()
     if args.check_only:
         return run_check_only()

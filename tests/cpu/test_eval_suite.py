@@ -103,10 +103,52 @@ def test_python_harnesses_and_telemetry() -> None:
     ok, err = run_humaneval.execute_humaneval_test(code, "def check(fn):\n    assert fn(2, 3) == 5\n", "add")
     assert ok, err
 
-    # GPQA extractor fixtures
-    assert run_gpqa_diamond.extract_choice("Reasoning</think>\nAnswer: B") == "B"
-    assert run_gpqa_diamond.extract_choice("Result \\boxed{D}") == "D"
+    # GPQA extractor fixtures (including adversarial prose rejection)
+    assert run_gpqa_diamond.extract_choice_with_tier("Reasoning</think>\nAnswer: B") == ("B", "answer_colon")
+    assert run_gpqa_diamond.extract_choice_with_tier("Result \\boxed{D}") == ("D", "boxed")
+    assert run_gpqa_diamond.extract_choice_with_tier("Option C looks tempting, wait Option B matches 2x.\nTherefore B") == ("B", "tail_fallback")
+    assert run_gpqa_diamond.extract_choice_with_tier("Option A is wrong, unlike B or C, so I am unsure.") == (None, "none")
     assert run_gpqa_diamond.extract_choice("No answer here") is None
+
+    # Run manifest resume guard
+    with tempfile.TemporaryDirectory() as tmpd:
+        out_d = Path(tmpd)
+        m1 = {"benchmark": "test", "preset": "a4-dflash", "temperature": 0.0}
+        m2 = {"benchmark": "test", "preset": "nl4-precision", "temperature": 0.0}
+        eval_stats.verify_or_write_run_manifest(out_d, m1, resume=False)
+        (out_d / "responses.jsonl").write_text('{"idx": 0}\n', encoding="utf-8")
+        # Matching resume passes
+        eval_stats.verify_or_write_run_manifest(out_d, m1, resume=True)
+        # Mismatched resume refused
+        try:
+            eval_stats.verify_or_write_run_manifest(out_d, m2, resume=True)
+            raise AssertionError("Mismatched resume manifest should have failed")
+        except ValueError:
+            pass
+        # Missing manifest refused when responses exist
+        (out_d / "run_manifest.json").unlink()
+        try:
+            eval_stats.verify_or_write_run_manifest(out_d, m1, resume=True)
+            raise AssertionError("Missing run_manifest.json should fail --resume")
+        except ValueError:
+            pass
+
+    # Aggregate throughput helper
+    agg = eval_stats.aggregate_throughput([
+        {"completion_tokens": 100, "decode_tok_s": 100.0, "wall_s": 1.25},
+        {"completion_tokens": 200, "decode_tok_s": 50.0, "wall_s": 4.75},
+    ])
+    assert agg["total_completion_tokens"] == 300
+    assert agg["aggregate_decode_tok_s"] == 60.0 and agg["aggregate_wall_tok_s"] == 50.0
+
+    # HumanEval refuses live run without --allow-unsafe-code-exec
+    he_proc = subprocess.run(
+        [sys.executable, str(EVAL_SCRIPTS / "run_humaneval.py"), "--limit", "1"],
+        env={k: v for k, v in CPU_ENV.items() if k != "GOSS_ALLOW_UNSAFE_CODE_EXEC"},
+        text=True,
+        capture_output=True,
+    )
+    assert he_proc.returncode != 0 and "allow-unsafe-code-exec" in (he_proc.stderr + he_proc.stdout)
 
     # HTTP throughput strict parser
     good_resp = {

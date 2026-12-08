@@ -1,0 +1,8 @@
+-r requirements.txt
+
+# Calibration and safetensors inspection
+safetensors>=0.4
+
+# GPU calibration (`packers/pack_cli.py nl4-calibrate`) and PyTorch drafter
+# packing (`mall-drafter`) additionally require ROCm PyTorch (`torch`) installed
+# for your ROCm version.

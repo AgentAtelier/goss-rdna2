@@ -18,7 +18,13 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from eval_stats import require_key, wilson_ci  # noqa: E402
+from eval_stats import (  # noqa: E402
+    aggregate_throughput,
+    fetch_server_identity,
+    require_key,
+    verify_or_write_run_manifest,
+    wilson_ci,
+)
 
 EXPECTED_SHA256 = "6fdd5e7802f23cb1fdd62f3b03bb027738c302c1644d04ec17319aa2d955ca68"
 EXPECTED_COUNT = 300
@@ -154,6 +160,24 @@ def run_eval(args: argparse.Namespace) -> int:
     if args.limit > 0:
         rows = rows[: args.limit]
 
+    base_url = args.url or f"http://127.0.0.1:{args.port}"
+    server_identity = fetch_server_identity(base_url)
+    manifest = {
+        "benchmark": "allenai/IFBench_test",
+        "dataset_sha256": EXPECTED_SHA256,
+        "dataset_count": EXPECTED_COUNT,
+        "limit": args.limit,
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 1.5,
+        "max_tokens": args.max_tokens,
+        "thinking_budget": args.thinking_budget,
+        "server": server_identity,
+    }
+    verify_or_write_run_manifest(out_dir, manifest, resume=args.resume)
+
     done: Dict[str, dict] = {}
     if args.resume and resp_path.is_file():
         for line in resp_path.read_text(encoding="utf-8").splitlines():
@@ -161,7 +185,6 @@ def run_eval(args: argparse.Namespace) -> int:
                 rec = json.loads(line)
                 done[str(rec["key"])] = rec
 
-    base_url = args.url or f"http://127.0.0.1:{args.port}"
     t_all = time.monotonic()
     with open(resp_path, "a", encoding="utf-8") as outf:
         for idx, r in enumerate(rows):
@@ -227,6 +250,7 @@ def run_eval(args: argparse.Namespace) -> int:
     strict_ci = wilson_ci(scored["strict"]["n_prompts_following"], n_p) if n_p else (0.0, 0.0)
     dec_rates = [r["decode_tok_s"] for r in recs if r["decode_tok_s"] > 0]
     taus = [r["spec_tau"] for r in recs if r["spec_tau"] > 0]
+    agg = aggregate_throughput(recs)
     summary = {
         "benchmark": "allenai/IFBench_test",
         "dataset_sha256": EXPECTED_SHA256,
@@ -253,8 +277,11 @@ def run_eval(args: argparse.Namespace) -> int:
         "finish_length": sum(1 for r in recs if r["finish_reason"] == "length"),
         "empty_cleaned": sum(1 for r in recs if not r["cleaned_response"]),
         "mean_completion_tokens": round(statistics.mean(r["completion_tokens"] for r in recs), 1) if recs else 0.0,
+        "total_completion_tokens": agg["total_completion_tokens"],
         "mean_decode_tok_s": round(statistics.mean(dec_rates), 2) if dec_rates else 0.0,
         "median_decode_tok_s": round(statistics.median(dec_rates), 2) if dec_rates else 0.0,
+        "aggregate_decode_tok_s": agg["aggregate_decode_tok_s"],
+        "aggregate_wall_tok_s": agg["aggregate_wall_tok_s"],
         "mean_spec_tau": round(statistics.mean(taus), 3) if taus else 0.0,
         "total_sam_hits": sum(r["sam_hits"] for r in recs),
         "wall_s": round(time.monotonic() - t_all, 2),

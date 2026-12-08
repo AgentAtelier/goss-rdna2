@@ -50,6 +50,8 @@ class DatasetSpec:
     seq_len: Optional[int] = None
     notes: str = ""
     quarantine_reason: str = ""
+    research_rel_path: str = ""
+    research_notes: str = ""
 
 
 DATASET_SPECS: List[DatasetSpec] = [
@@ -62,6 +64,7 @@ DATASET_SPECS: List[DatasetSpec] = [
         rel_path="goss/results/quality_sprint_20261128/calib_md_32x2048.bin",
         seq_len=2048,
         notes="32x2048 multi-domain calibration (30 train + 2 held-out guard seqs) for NL4 GPTQ",
+        research_rel_path="data/corpora/calib_md_32x2048.bin",
     ),
     DatasetSpec(
         dataset_id="calib_tokens_32x2048",
@@ -80,6 +83,7 @@ DATASET_SPECS: List[DatasetSpec] = [
         fmt="csv_ids",
         rel_path="goss2/data/corpus_ext_131k_ids.csv",
         notes="131,072-token external alternating Code/Prose corpus (--match-tail 128000 --score-len 512)",
+        research_rel_path="data/corpora/corpus_ext_131k_ids.csv",
     ),
     DatasetSpec(
         dataset_id="code_2k",
@@ -98,6 +102,7 @@ DATASET_SPECS: List[DatasetSpec] = [
         rel_path="goss/mooss/quality_gate_a/prose_2k.bin",
         seq_len=2048,
         notes="2,048-token prose KLD/PPL domain (score last 1,024 tokens)",
+        research_rel_path="data/corpora/prose_2k.bin",
     ),
     DatasetSpec(
         dataset_id="math_real_2k",
@@ -107,6 +112,7 @@ DATASET_SPECS: List[DatasetSpec] = [
         rel_path="goss/mooss/step1_attribution/math_real_2k.bin",
         seq_len=2048,
         notes="2,048-token math KLD/PPL domain (score last 1,024 tokens)",
+        research_rel_path="data/corpora/math_real_2k.bin",
     ),
     # Active task / prompt benchmarks
     DatasetSpec(
@@ -124,6 +130,7 @@ DATASET_SPECS: List[DatasetSpec] = [
         fmt="jsonl",
         rel_path="goss/mooss/v11_holdout/if_holdout.jsonl",
         notes="Instruction-following holdout prompts",
+        research_rel_path="data/corpora/if_holdout.jsonl",
     ),
     # Retrieval-only needle benchmarks (NEVER KLD/PPL)
     DatasetSpec(
@@ -133,6 +140,8 @@ DATASET_SPECS: List[DatasetSpec] = [
         fmt="csv_ids",
         rel_path="goss/mooss/quality_gate_a/needle_27k_ids.csv",
         notes="27K needle retrieval accuracy only (never rank KLD/PPL)",
+        research_rel_path="data/corpora/needle_27k_clean_ids.csv",
+        research_notes="Sanitized public replacement (needle_27k_clean_ids.csv) for original workspace-scraped needle_27k",
     ),
     DatasetSpec(
         dataset_id="needle_64k",
@@ -141,6 +150,8 @@ DATASET_SPECS: List[DatasetSpec] = [
         fmt="csv_ids",
         rel_path="goss/results/ps3_probes_20261129/needle_64k_ids.csv",
         notes="64K needle retrieval accuracy only (never rank KLD/PPL)",
+        research_rel_path="data/corpora/needle_64k_clean_ids.csv",
+        research_notes="Sanitized public replacement (needle_64k_clean_ids.csv) for original workspace-scraped needle_64k",
     ),
     DatasetSpec(
         dataset_id="needle_128k",
@@ -150,6 +161,8 @@ DATASET_SPECS: List[DatasetSpec] = [
         rel_path="goss/results/path_b1_20261129/needle_128k_ids.csv",
         notes="128K needle retrieval accuracy only; KLD/PPL usage quarantined",
         quarantine_reason=QUARANTINED_RULERS["needle_128k_kld"],
+        research_rel_path="data/corpora/needle_128k_clean_ids.csv",
+        research_notes="Sanitized public replacement (needle_128k_clean_ids.csv) for original workspace-scraped needle_128k",
     ),
     # Quarantined / retired rulers
     DatasetSpec(
@@ -254,14 +267,36 @@ def compute_16gram_overlap(a_seqs: Sequence[np.ndarray], b_seqs: Sequence[np.nda
     return len(ga & gb)
 
 
-def run_audit(experiments_root: Path, out_path: Optional[Path] = None) -> dict:
-    exp_root = experiments_root.resolve()
+def run_audit(
+    experiments_root: Optional[Path] = None,
+    out_path: Optional[Path] = None,
+    research_root: Optional[Path] = None,
+    strict_all: Optional[bool] = None,
+) -> dict:
+    if experiments_root is None and research_root is None:
+        raise ValueError("Provide at least one of experiments_root or research_root")
+    exp_root = experiments_root.resolve() if experiments_root is not None else None
+    res_root = research_root.resolve() if research_root is not None else None
+    if strict_all is None:
+        strict_all = exp_root is not None
+
     entries: List[dict] = []
     loaded_seqs: Dict[str, List[np.ndarray]] = {}
 
     for spec in DATASET_SPECS:
-        p = exp_root / spec.rel_path
-        exists = p.exists()
+        local_p = (exp_root / spec.rel_path) if exp_root is not None else None
+        res_p = (res_root / spec.research_rel_path) if (res_root is not None and spec.research_rel_path) else None
+
+        resolved_p: Optional[Path] = None
+        availability = "unavailable"
+        if local_p is not None and local_p.exists():
+            resolved_p = local_p
+            availability = "verified_local"
+        elif res_p is not None and res_p.exists():
+            resolved_p = res_p
+            availability = "verified_research"
+
+        exists = resolved_p is not None
         entry: dict = {
             "id": spec.dataset_id,
             "role": spec.role,
@@ -269,24 +304,29 @@ def run_audit(experiments_root: Path, out_path: Optional[Path] = None) -> dict:
             "format": spec.fmt,
             "provenance": spec.rel_path,
             "present": exists,
+            "availability": availability,
         }
+        if spec.research_rel_path:
+            entry["research_path"] = spec.research_rel_path
         if spec.notes:
             entry["notes"] = spec.notes
+        if availability == "verified_research" and spec.research_notes:
+            entry["research_notes"] = spec.research_notes
         if spec.quarantine_reason:
             entry["quarantine_reason"] = spec.quarantine_reason
 
-        if exists and p.is_file():
-            entry["bytes"] = int(p.stat().st_size)
-            entry["sha256"] = _sha256_file(p)
+        if exists and resolved_p is not None and resolved_p.is_file():
+            entry["bytes"] = int(resolved_p.stat().st_size)
+            entry["sha256"] = _sha256_file(resolved_p)
             if spec.fmt in ("bin_i32", "csv_ids"):
-                seqs = load_token_sequences(p, spec.fmt, seq_len=spec.seq_len)
+                seqs = load_token_sequences(resolved_p, spec.fmt, seq_len=spec.seq_len)
                 loaded_seqs[spec.dataset_id] = seqs
                 entry["n_tokens"] = int(sum(s.size for s in seqs))
                 entry["n_sequences"] = len(seqs)
             elif spec.fmt == "jsonl":
-                entry["n_lines"] = sum(1 for _ in p.open("r", encoding="utf-8"))
-        elif exists and p.is_dir():
-            files = sorted(f for f in p.rglob("*") if f.is_file())
+                entry["n_lines"] = sum(1 for _ in resolved_p.open("r", encoding="utf-8"))
+        elif exists and resolved_p is not None and resolved_p.is_dir():
+            files = sorted(f for f in resolved_p.rglob("*") if f.is_file())
             entry["n_files"] = len(files)
             entry["bytes"] = int(sum(f.stat().st_size for f in files))
         else:
@@ -301,19 +341,32 @@ def run_audit(experiments_root: Path, out_path: Optional[Path] = None) -> dict:
 
     overlap_matrix: Dict[str, Dict[str, int]] = {}
     nonzero_overlaps: List[str] = []
+    skipped_pairs: List[str] = []
+    verified_pairs = 0
     for cid in cal_ids:
         if cid not in loaded_seqs:
-            raise FileNotFoundError(f"Missing active calibration set: {cid}")
+            if strict_all:
+                raise FileNotFoundError(f"Missing active calibration set: {cid}")
+            for eid in eval_ids:
+                skipped_pairs.append(f"{cid} x {eid}")
+            continue
         c_grams = extract_16grams(loaded_seqs[cid])
         overlap_matrix[cid] = {}
         for eid in eval_ids:
             if eid not in loaded_seqs:
-                raise FileNotFoundError(f"Missing active eval corpus: {eid}")
+                if strict_all:
+                    raise FileNotFoundError(f"Missing active eval corpus: {eid}")
+                skipped_pairs.append(f"{cid} x {eid}")
+                continue
             e_grams = extract_16grams(loaded_seqs[eid])
             ov = len(c_grams & e_grams)
             overlap_matrix[cid][eid] = ov
+            verified_pairs += 1
             if ov > 0:
                 nonzero_overlaps.append(f"{cid} x {eid} = {ov}")
+
+    if verified_pairs == 0:
+        raise FileNotFoundError("No active calibration/eval dataset pairs were available to verify 16-gram overlap")
 
     if nonzero_overlaps:
         raise AssertionError(
@@ -322,9 +375,11 @@ def run_audit(experiments_root: Path, out_path: Optional[Path] = None) -> dict:
         )
 
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "zero_overlap_verified": True,
+        "verified_pairs": verified_pairs,
+        "skipped_unavailable_pairs": skipped_pairs,
         "calibration_vs_eval_16gram_overlap": overlap_matrix,
         "quarantined_rulers": QUARANTINED_RULERS,
         "datasets": entries,
@@ -339,14 +394,29 @@ def run_audit(experiments_root: Path, out_path: Optional[Path] = None) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Audit calibration/eval datasets and enforce retired-ruler quarantine.")
-    ap.add_argument("--experiments-root", type=Path, required=True, help="Path to experiments/ directory")
+    ap.add_argument("--experiments-root", type=Path, default=None, help="Optional historical experiments/ workspace root")
+    ap.add_argument("--research-root", type=Path, default=None, help="Optional goss-research checkout root")
+    ap.add_argument("--strict-all", action="store_true", help="Fail if any active calibration or eval corpus is unavailable")
     ap.add_argument("--out", type=Path, default=Path("docs/DATASET_MANIFEST.json"), help="Output manifest JSON path")
     args = ap.parse_args(argv)
 
-    manifest = run_audit(args.experiments_root, out_path=args.out)
+    if args.experiments_root is None and args.research_root is None:
+        ap.error("Pass at least one of --experiments-root or --research-root")
+
+    strict_all = True if args.strict_all else (args.experiments_root is not None)
+    manifest = run_audit(
+        experiments_root=args.experiments_root,
+        out_path=args.out,
+        research_root=args.research_root,
+        strict_all=strict_all,
+    )
     n_ds = len(manifest["datasets"])
+    n_avail = sum(1 for d in manifest["datasets"] if d["present"])
     n_q = sum(1 for d in manifest["datasets"] if d["status"] == "quarantined")
-    print(f"[audit_datasets] Verified {n_ds} datasets ({n_q} quarantined), 0 calibration/eval 16-gram overlaps -> {args.out}")
+    print(
+        f"[audit_datasets] Checked {n_ds} datasets ({n_avail} available, {n_q} quarantined), "
+        f"{manifest['verified_pairs']} calibration/eval pairs verified with 0 16-gram overlaps -> {args.out}"
+    )
     return 0
 
 

@@ -20,11 +20,11 @@ Unified, self-contained evaluation and single-envelope certification suite for `
 - [`scripts/eval_stats.py`](scripts/eval_stats.py): Wilson 95% CI, exact two-sided McNemar, paired bootstrap CI, strict `require_key`, and retired-ruler quarantine guard (`tools/audit_datasets.py`).
 - [`scripts/run_hellaswag.py`](scripts/run_hellaswag.py): end-to-end HellaSwag builder, scorer, and paired McNemar comparator.
 - [`scripts/run_http_throughput.py`](scripts/run_http_throughput.py): fixed-prompt greedy HTTP throughput + SHA-256 parity bench with optional telemetry CSV `tok/W` join.
-- [`scripts/run_humaneval.py`](scripts/run_humaneval.py): HumanEval (`164` tasks) HTTP runner, sandboxed executor, and `--check-only` canonical/negative fixture gate.
-- [`scripts/run_ifbench.py`](scripts/run_ifbench.py): IFBench (`300` prompts) HTTP runner + official `allenai/IFBench` verifier (`--ifbench-dir` or `IFBENCH_DIR`).
-- [`scripts/run_gpqa_diamond.py`](scripts/run_gpqa_diamond.py): GPQA Diamond (`198` questions) HTTP runner & `--check-only` gate.
+- [`scripts/run_humaneval.py`](scripts/run_humaneval.py): HumanEval (`164` tasks) HTTP runner and `--check-only` fixture gate. Executes model-generated Python via `subprocess.run(["python3", "-I", "-"])` in a temporary directory with a timeout and best-effort POSIX `rlimit`s — **not** an OS, filesystem, or network sandbox. Requires `--allow-unsafe-code-exec` (or `GOSS_ALLOW_UNSAFE_CODE_EXEC=1`); run inside an isolated container or VM. Validates `run_manifest.json` before `--resume`.
+- [`scripts/run_ifbench.py`](scripts/run_ifbench.py): IFBench (`300` prompts) HTTP runner + official `allenai/IFBench` verifier (`--ifbench-dir` or `IFBENCH_DIR`), with `run_manifest.json` `--resume` identity checks.
+- [`scripts/run_gpqa_diamond.py`](scripts/run_gpqa_diamond.py): GPQA Diamond (`fingertap/GPQA-Diamond`, `test` split, `198` questions, pre-formatted A–D derivative of `Idavidrein/gpqa`) HTTP runner, tightened answer extractor with fallback-tier reporting, `run_manifest.json` `--resume` checks, and `--check-only` gate.
 
-## CPU Unit Gate
+## GPU-Free Unit Gate
 
 Run with zero GPUs visible:
 

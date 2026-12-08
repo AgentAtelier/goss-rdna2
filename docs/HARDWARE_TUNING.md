@@ -13,18 +13,18 @@ Silicon profile, device-isolation rules, testbed power-cap / undervolt sweep (`1
 | Infinity Cache (MALL) | `128 MiB` (`<= 64 MiB/L` active KV cap; `<= 96 MiB` drafter burst cap) |
 | GDDR6 Bandwidth | `~445 GB/s` empirical sustained decode ceiling |
 | PCIe Gen4 H2D | `27.98 GB/s` wire ceiling (`19.11 GB/s` double-buffered cold KV scatter) |
-| Strict Board Safety Cap | **`<= 215 W`** (never raise `power1_cap` above `215 W`) |
+| Reference Board Safety Cap | `<= 215 W` | Project safety ceiling on the reference card (not a universal RX 6800 limit; check your card's stock `power1_cap_max`) |
 | Testbed Measurement Envelope | **`197 W` power cap + `OD_VDDGFX_OFFSET = -75 mV` (`0 BOOTUP_DEFAULT / auto`)** *(testbed only; see safety note below)* |
 
 ---
 
-## 2. Multi-GPU Isolation & Environment Variables
+## 2. Multi-GPU Discovery, Isolation & Environment Variables
 
-On systems with a separate display card (device `0`):
+Do **not** assume device `1` is the RX 6800 on every multi-GPU host. Discover the device index first (`rocm-smi`, `rocminfo`, or `/sys/bus/pci/devices/*/device` == `0x73bf`), then export `ROCR_VISIBLE_DEVICES=<idx>` and explicitly unset `HIP_VISIBLE_DEVICES`, `CUDA_VISIBLE_DEVICES`, and `HSA_OVERRIDE_GFX_VERSION`:
 
-- **GPU execution:** Set `ROCR_VISIBLE_DEVICES=1` and explicitly unset `HIP_VISIBLE_DEVICES`, `CUDA_VISIBLE_DEVICES`, and `HSA_OVERRIDE_GFX_VERSION`.
-- **Single-GPU hosts:** Set `ROCR_VISIBLE_DEVICES=0` with the other three variables unset.
-- **CPU-only dry-run / build / test:** Export all four empty (`ROCR_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= CUDA_VISIBLE_DEVICES= HSA_OVERRIDE_GFX_VERSION=`). Both `Makefile` (`CPU_ENV`) and `presets/launch.sh --dry-run` enforce this automatically.
+- **Multi-GPU hosts:** Set `ROCR_VISIBLE_DEVICES=<rx6800_idx>` (`1` on our reference host where device `0` was the display card) with the other three variables unset.
+- **Single-GPU hosts:** Leave `ROCR_VISIBLE_DEVICES` unset or set `0` with the other three variables unset.
+- **GPU-free dry-run / build / test:** Export all four empty (`ROCR_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= CUDA_VISIBLE_DEVICES= HSA_OVERRIDE_GFX_VERSION=`). Both `Makefile` (`CPU_ENV`) and `presets/launch.sh --dry-run` enforce this automatically.
 
 ---
 
@@ -53,7 +53,7 @@ At `0 mV`, `197 W` loses `-2.1%..-2.5%` vs `215 W`; paired with `-75 mV`, **`197
 
 ## 4. Reference Systemd Unit (`rx6800-power.service`)
 
-Adjust the PCI bus path (`0000:0a:00.0`) to match your system's RX 6800 (`device == 0x73bf`):
+Adjust the PCI bus path (`0000:0a:00.0`) to match your system's RX 6800 (`device == 0x73bf`). Note that `ExecStop` restores `215 W` because that was the reference card's prior stock cap — substitute your own card's stock cap if adapting this unit:
 
 ```ini
 [Unit]
@@ -76,4 +76,4 @@ WantedBy=multi-user.target
 
 - **Do not use `pp_power_profile_mode = 5 COMPUTE`:** Measured warm steady-state delta was `+0.02%..+0.06%` (`215 W`) and `-0.13%..+0.01%` (`197 W`) while forcing manual DPM lock. Keep `0 BOOTUP_DEFAULT` (`auto`).
 - **`pp_dpm_mclk` is read-only / unobservable under load:** On `gfx1030` `auto` DPM, `pp_dpm_mclk` reads empty under load; rely on `eval/scripts/telemetry.py` (`sclk`, `power_w`, `power_cap_w`, `temp_edge_c`, `temp_junction_c`, `vram_used_bytes`, `gtt_used_bytes`) at `0.2 s` intervals instead.
-- **Zero GTT spill (`gtt_delta = 0`):** Every production preset reserves `>= 358 MiB` free VRAM (`vram_free_mib`), holding `mem_info_gtt_used` constant before and after every benchmark window (`0 B` spill).
+- **Zero net GTT change (`gtt_delta = 0 B`):** Every preset reserves `>= 358 MiB` free VRAM (`vram_free_mib`), holding `mem_info_gtt_used` equal before and after every benchmark window (`0 B` net delta). Note: `gtt_delta = 0 B` establishes no measured net increase in GTT allocation across the run; it does not independently rule out transient internal allocations or explicitly managed host-memory traffic (such as host-resident FP16 embeddings or SDMA sidecar streaming).

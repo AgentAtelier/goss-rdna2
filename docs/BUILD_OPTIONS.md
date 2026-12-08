@@ -10,13 +10,13 @@ All 7 release presets are self-contained under [`presets/`](../presets/README.md
 
 | Build | Trunk & Head | Attention / KV Mode | Drafter(s) (`max_draft`) | Resolved `pool` / `active` | Live Free VRAM | Primary Workload |
 |---|---|---|---|---:|---:|---|
-| **`a4-dflash`** | `DaisyRose` `v0.5 + W4_H1024` v2 + `W4A4 all` (`PV3`) | Paged `Q8/Q8` + Mean-Key | `DFlash2` + `SAM` (`7`, adaptive `4<->8`) | `65536(auto)` / `16384` | `464.0 MiB` | Primary daily & code throughput |
-| **`a4-mtp`** | `DaisyRose` `v0.5 + W4_H1024` v2 + `W4A4 all` (`PV3`) | Paged `Q8/Q8` + Mean-Key | `Native MTP k=2` + `SAM` (`7`) | `90112(auto)` / `16384` | `400.0 MiB` | Long-pool (`~90K`) prose & zero-miss |
-| **`mallard`** | `Obit-Mallard` `W4_H1024` + `W4A4 all` (`PV3`) | `.g2ml` MLA + `W8 o` sidecar | `DFlash2` + `SAM` (`7`, adaptive `4<->8`) | `40960` / `4096` (`128K` ctx) | `750.0 MiB` | Ultra-long `128K` in VRAM (`0` H2D) |
-| **`vnext`** | `DaisyRose` `v0.5 + W4_H1024` v2 + `W4A4 all` (`PV3`) | Distilled `.g2ml` (`idx_int8=1`, `blk=8`) + `W8 o` | `MTP k=2` + `MALL-DMTP` + `SAM` (`3`) | `40960` / `16384` (`128K` ctx) | `1688.0 MiB` | Flagship `128K` / `262K` MLA thesis |
+| **`a4-dflash`** | `DaisyRose` `v0.5` GPTQ `W4` + `W4_H1024` + `W4A4 all` (`PV3`) | Paged `Q8/Q8` + Mean-Key | `DFlash2` + `SAM` (`7`, adaptive `4<->8`) | `65536(auto)` / `16384` | `464.0 MiB` | General-purpose throughput preset |
+| **`a4-mtp`** | `DaisyRose` GPTQ `W4` + `W4_H1024` + `W4A4 all` (`PV3`) *(HTTP row measured on RTN pack)* | Paged `Q8/Q8` + Mean-Key | `Native MTP k=2` + `SAM` (`7`) | `90112(auto)` / `16384` | `400.0 MiB` | Long-pool (`~90K`) prose & zero-miss |
+| **`mallard`** | `Obit-Mallard` `W4_H1024` + `W4A4 all` (`PV3`) | `.g2ml` MLA + `W8 o` sidecar | `DFlash2` + `SAM` (`7`, adaptive `4<->8`) | `40960` / `4096` (`128K` ctx) | `750.0 MiB` | `128K` in VRAM (`0` H2D) |
+| **`vnext`** | `DaisyRose` `v0.5` GPTQ `W4` + `W4_H1024` + `W4A4 all` (`PV3`) | Distilled `.g2ml` (`idx_int8=1`, `blk=8`) + `W8 o` | `MTP k=2` + `MALL-DMTP` + `SAM` (`3`) | `40960` / `16384` (`128K` ctx) | `1688.0 MiB` | `128K` / `262K` operational MLA |
 | **`oracle`** | `DaisyRose` `W4` + `W8_ROW` head + `W4A8` (`PV1`) | Paged `Q8/Q8` + `W8 kvo` sidecar | None (`--no-sam`) | `81920(auto)` / `16384` | `488.0 MiB` | Reference parity & quality baseline |
-| **`nl4-precision`** | `DaisyRose` `NL4-I8-G256` v2 (`W8_ROW`) + `W4A8` (`PV1`) | Paged `Q8/Q8` + `W8 kvo` sidecar | `Native MTP k=2` + `SAM` (`7`) | `73728(auto)` / `16384` | `496.0 MiB` | Quantization quality (`-35.3%` 2K KLD vs `a4-dflash`) |
-| **`minimal`** | `DaisyRose` `v0.5 + W4_H1024` v2 + `W4A4 all` (`PV3`) | Paged `Q8/Q8` + Mean-Key | `SAM` only (`7`) | `94208(auto)` / `16384` | `500.0 MiB` | Minimal standalone max-pool baseline |
+| **`nl4-precision`** | `DaisyRose` `NL4-I8-G256` GPTQ (`W8_ROW`) + `W4A8` (`PV1`) | Paged `Q8/Q8` + `W8 kvo` sidecar | `Native MTP k=2` + `SAM` (`7`) | `73728(auto)` / `16384` | `496.0 MiB` | Quantization quality (`-34.7%` 2K KLD vs `a4-dflash` GPTQ) |
+| **`minimal`** | `DaisyRose` GPTQ `W4` + `W4_H1024` + `W4A4 all` (`PV3`) *(HTTP row measured on RTN pack)* | Paged `Q8/Q8` + Mean-Key | `SAM` only (`7`) | `94208(auto)` / `16384` | `500.0 MiB` | Minimal standalone max-pool baseline |
 
 *Opt-in high-context / high-speed configurations:*
 - **`vnext` at `262K` full VRAM:** `CTX=262144 POOL=16384 ./presets/launch.sh vnext` (`358.0 MiB` live free VRAM, `0 GiB` H2D paging).
@@ -88,7 +88,7 @@ Source of truth: [`frontend/src/goss2_server.cpp`](../frontend/src/goss2_server.
 | `--sam` / `--no-sam` | bool | off (auto-on if `--mtp`/`--dmtp`) | Enable/disable suffix-automaton draft matcher |
 | `--sam-min-match` | `1..16` | `4` | Minimum SAM suffix match length |
 | `--adaptive-draft` / `--no-adaptive-draft` | bool | on | Enable `N=4 <-> N=8` adaptive draft gear-shifter |
-| `--host` | `<ip>` | `127.0.0.1` | HTTP bind address |
+| `--host` | `<ip>` | `127.0.0.1` | HTTP bind address (no built-in auth/TLS; keep `127.0.0.1` unless behind an authenticating reverse proxy) |
 | `--port` | `1..65535` | `8080` | HTTP bind port |
 | `--ctx` | `64..262144` | `163840` | Maximum context length |
 | `--pool` | `auto \| 64..262144` (mult of 64) | `40960` | Resident VRAM KV pool tokens (`auto` sizes to available VRAM headroom) |

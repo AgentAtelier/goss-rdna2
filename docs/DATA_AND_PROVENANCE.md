@@ -6,18 +6,18 @@ Canonical inventory and provenance rules for all calibration sets, evaluation co
 
 ## 1. Base Model & Drafter Provenance
 
-| Artifact | Source Identifier / Format | Role |
+| Artifact | Source Identifier / Revision | Role |
 |---|---|---|
-| `DaisyRose-27B-BF16` | BF16 safetensors (64L hybrid: 48 Gated DeltaNet + 16 GQA, 248,320 orig vocab -> 135,400 P1G-EU slice) | Base trunk (`a4-dflash`, `a4-mtp`, `vnext`, `oracle`, `nl4-precision`, `minimal`) + native `mtp.*`; `a4-dflash`/`a4-mtp`/`vnext`/`minimal` ship the promoted `v0.5 + W4_H1024` v2 splice (`models/trunks/daisyrose-27b-w4h1024-p1g.goss`, SHA-256 `21a14dbd...`) built via [`packers/splice_goss_head.py`](../packers/splice_goss_head.py); see [`models/ARTIFACTS.json`](../models/ARTIFACTS.json) |
-| `Obit-Mallard-1.0-27B` | BF16 safetensors (distilled MLA + FP8/INT8 indexer on 16 GQA layers) | `mallard` trunk + `.g2ml` + `W8` `o_proj` sidecar |
-| `Qwen3.8-27B-DMTP` | HF BF16 (`Piggy12/Qwen3.8-27B-DMTP`) | `DMTP` speculative drafter (`.g2dm`) |
-| `dflash-Qwen3.8-27B-Q4_0-P1G-EU.gguf` | P1G-EU quantized GGUF | `DFlash2` speculative drafter (`.g2dm`) |
+| `DaisyRose-27B-BF16` | [`RadixArk/DaisyRose-27B`](https://huggingface.co/RadixArk/DaisyRose-27B) @ `64a4ec665091bb0c1931babce4e97e686eef3c5c` (Apache-2.0, finetune of `Qwen/Qwen3.8-27B` @ `37561816e66b5b9153b1b64c10968c18c1e6f4a0`, 248,320 orig vocab -> 135,400 P1G-EU slice) | Base trunk (`a4-dflash`, `a4-mtp`, `vnext`, `oracle`, `nl4-precision`, `minimal`) + native `mtp.*`; `a4-dflash` flagship ships `v0.5` GPTQ + `W4_H1024` (`models/trunks/daisyrose-27b-w4h1024-p1g.goss`, SHA-256 `21a14dbd...`); see [`models/ARTIFACTS.json`](../models/ARTIFACTS.json) |
+| `Obit-Mallard-1.0-27B` | [`obitresearch/Obit-Mallard-1.0-27B`](https://huggingface.co/obitresearch/Obit-Mallard-1.0-27B) BF16 safetensors (distilled MLA + FP8/INT8 indexer on 16 GQA layers) | `mallard` trunk + `.g2ml` + `W8` `o_proj` sidecar |
+| `Qwen3.8-27B-DMTP` | `Piggy12/Qwen3.8-27B-DMTP` (HF BF16) | `DMTP` speculative drafter (`.g2dm`) |
+| `dflash-Qwen3.8-27B-Q4_0-P1G-EU.gguf` | Local P1G-EU quantized GGUF (closest identified public upstream: [`z-lab/Qwen3.8-27B-DFlash2`](https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2) @ `50307d4c4cde6860d4eee73e2547cd786fe8e8a4` and [`z-lab/Qwen3.8-27B-DFlash2-GGUF`](https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2-GGUF) @ `2d9571f8ce46e151f61c6499c99dee6079e1d610`) | `DFlash2` speculative drafter (`.g2dm`) |
 
 ---
 
 ## 2. Active Calibration & Evaluation Corpora (Zero Overlap Verified)
 
-`tools/audit_datasets.py` verifies **0 shared 16-grams** between every active calibration dataset (`calib_md_32x2048`, `calib_tokens_32x2048`) and every active KLD/PPL evaluation corpus (`corpus_ext_131k`, `code_2k`, `prose_2k`, `math_real_2k`).
+`tools/audit_datasets.py` verifies **0 shared 16-grams** between available calibration datasets (`calib_md_32x2048`, `calib_tokens_32x2048`) and available KLD/PPL evaluation corpora (`corpus_ext_131k`, `code_2k`, `prose_2k`, `math_real_2k`). This verifies non-overlap between our calibration and evaluation files, not absence of base-model pretraining contamination. Pass `--research-root /path/to/goss-research` to audit published corpora from [`AgentAtelier/goss-research`](https://github.com/AgentAtelier/goss-research).
 
 | ID | Role | Tokens | Scoring / Usage Rule |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Canonical inventory and provenance rules for all calibration sets, evaluation co
 | `if_holdout` | Eval (Task) | JSONL | Instruction-following holdout |
 | `humaneval` | Eval (Task) | 164 tasks | Code generation pass@1 (`eval/scripts/run_humaneval.py`) |
 | `ifbench` | Eval (Task) | 300 prompts | Verifiable instruction following (`eval/scripts/run_ifbench.py`) |
-| `gpqa_diamond` | Eval (Task) | 198 questions | Graduate-level science MCQ (`eval/scripts/run_gpqa_diamond.py`) |
+| `gpqa_diamond` | Eval (Task) | 198 questions | `fingertap/GPQA-Diamond` (`test` split, pre-formatted A–D derivative of `Idavidrein/gpqa`) via [`eval/scripts/run_gpqa_diamond.py`](../eval/scripts/run_gpqa_diamond.py) |
 | `needle_27k`, `needle_64k`, `needle_128k` | Eval (Retrieval) | 27K / 64K / 128K | **Retrieval accuracy only** — never used for KLD/PPL ranking |
 
 ---

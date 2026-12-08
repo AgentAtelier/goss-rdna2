@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Evaluation runners and Hugging Face model download
+datasets>=2.18
+huggingface_hub>=0.23
+nltk>=3.8

@@ -8,7 +8,7 @@ Unified container packers, standalone `token_remap` utilities, and the C++20 `bi
   - 4,096 B header (`trunk_encoding` field at offset 108 is `0` / unspecified), 128 B descriptors, 256 B-aligned `uint32_t token_remap[vocab_size]`, and strict SoA data-then-scales payload.
   - Because `SymW4G256` and `Nl4I8G256` both store `tier=W4_G256` (`1`), v1 files are disambiguated at load time by `engine/include/goss2_trunk_probe.hpp` (nibble histogram on the first `blk.*` `W4_G256` tensor).
 - **`.goss` v2 (`GOSS_VERSION=2`, default for all new packs):**
-  - Preserves exact v1 byte offsets `0..144` for 100% backward compatibility.
+  - Preserves exact v1 header layout for offsets `0..144`. Current `goss` loaders (`engine/src/goss_loader.cpp`, `include/goss/goss_validate.h`) read both v1 and v2 containers, while older v1-only loaders that check `header.version == 1` or ignore bytes `[144..200)` cannot parse v2-only metadata.
   - Sets `header.trunk_encoding` explicitly (`1 = SymW4G256`, `2 = Nl4I8G256`) and marks `blk.*` `W4_G256` descriptors with `GOSS_FLAG_INT4_FULL_RANGE` (`1<<5`) or `GOSS_FLAG_NL4_LLOYD_I8` (`1<<6`).
   - Records `rope_dim`, `rope_theta`, `rms_norm_eps`, `quant_group_size` (`256`), `head_tier`, `head_flags`, and optional `payload_sha256` in header bytes `[144..200)`.
   - `goss_validate.h` and `goss2_trunk_probe.hpp` enforce v2 header/descriptor consistency and reject any v2 container whose nibble histogram disagrees with `header.trunk_encoding`.

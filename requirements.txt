@@ -1,0 +1,2 @@
+# Core CPU utilities, packers, and telemetry/stats helpers
+numpy>=1.24

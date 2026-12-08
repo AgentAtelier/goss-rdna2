@@ -1,5 +1,7 @@
 # Goss Release Roadmap
 
+> **Historical record:** This document is a consolidation log from bringing the engine, packers, server, and evaluation suite together into one repository. You do **not** need to read it to build, verify, or run Goss — start with [`QUICKSTART.md`](QUICKSTART.md) instead.
+
 Unified multi-branch program to consolidate `goss/` + `goss2/` into one clean, self-contained repository, certify the release build roster, and prepare for public release.
 
 ---
