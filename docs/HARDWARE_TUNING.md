@@ -1,4 +1,4 @@
-# Hardware Tuning & GPU Hygiene (`gfx1030` RX 6800)
+# Hardware Tuning & GPU Hygiene — RX 6800 (`gfx1030`) power envelope, clocks and device isolation
 
 Silicon profile, device-isolation rules, testbed power-cap / undervolt sweep (`197 W / -75 mV`), and telemetry hygiene for AMD Radeon RX 6800 (`gfx1030`). Note: `197 W / -75 mV` was our experimental testbed configuration for reproducible measurements, not a mandatory setting for outside users.
 

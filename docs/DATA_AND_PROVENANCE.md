@@ -1,4 +1,4 @@
-# Data, Calibration, Evaluation Corpora & Provenance
+# Data & Provenance — calibration/evaluation corpora, licensing and the zero-overlap audit
 
 Canonical inventory and provenance rules for all calibration sets, evaluation corpora, and quarantined reference benchmarks. Machine-readable SHA-256 experiment records and 16-gram overlap verification live in [DATASET_MANIFEST.json](DATASET_MANIFEST.json).
 

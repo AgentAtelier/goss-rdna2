@@ -1,4 +1,4 @@
-# Build Roster, Option Tiers & CLI Reference
+# Build & Preset Roster — option tiers, CLI flags and the 4-tier VRAM ledger
 
 Canonical reference for the 7 certified release builds, Tier A/B/C build and runtime options, `bin/goss-server` CLI flags, [`presets/launch.sh`](../presets/launch.sh) environment toggles, and the 4-tier RX 6800 (`gfx1030`) hardware resource ledger.
 

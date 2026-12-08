@@ -1,4 +1,4 @@
-# Benchmarks & Limitations (`197 W / -75 mV`)
+# Benchmarks & Limitations — RX 6800 decode, prefill, KLD and task scores (`197 W / -75 mV`)
 
 All measurements in this document were executed on a single AMD Radeon RX 6800 (`gfx1030`, `16,185 MiB` usable VRAM) under the reference system's **`197 W` power cap + `-75 mV` undervolt** (`0 BOOTUP_DEFAULT / auto`, `sclk_med = 2320 MHz`, `temp_junc_max <= 91.0 °C`, net `mem_info_gtt_used` delta = `0 B`, `0.2 s` sysfs telemetry via [`eval/scripts/telemetry.py`](../eval/scripts/telemetry.py)). Detailed window logs live in [`BRANCH6_EVAL_AND_CERTIFICATION.md`](BRANCH6_EVAL_AND_CERTIFICATION.md).
 

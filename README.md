@@ -1,26 +1,46 @@
-# Goss
+# Goss — local 27B LLM inference on one AMD RX 6800 (RDNA2, gfx1030, HIP/ROCm)
 
-An experimental C++20 / HIP LLM inference engine, container packer suite, and OpenAI-compatible HTTP/SSE server for running 27B hybrid Gated DeltaNet + GQA models ([`RadixArk/DaisyRose-27B`](https://huggingface.co/RadixArk/DaisyRose-27B), a finetune of `Qwen/Qwen3.8-27B`, and [`Obit-Mallard-1.0-27B`](https://huggingface.co/obitresearch/Obit-Mallard-1.0-27B)) on a single AMD Radeon RX 6800 (`gfx1030`, 16 GiB RDNA2).
+Goss is an experimental C++20 / HIP LLM inference engine, container packer suite, and OpenAI-compatible HTTP/SSE server for running 27B hybrid Gated DeltaNet + GQA models ([`RadixArk/DaisyRose-27B`](https://huggingface.co/RadixArk/DaisyRose-27B), a finetune of `Qwen/Qwen3.8-27B`, and [`Obit-Mallard-1.0-27B`](https://huggingface.co/obitresearch/Obit-Mallard-1.0-27B)) on a single AMD Radeon RX 6800 (`gfx1030`, RDNA2, `16 GiB` VRAM).
+
+Everything a local-inference stack needs is built directly on HIP: `.goss` container loading, 4-bit `W4_G256` GPTQ and `NL4` weight formats, a paged `Q8/Q8` KV cache with Mean-Key descriptors, custom kernels using RDNA2 integer dot products (`sdot4` / `v_dot8` / `fdot2`), tokenizer, sampler, speculative decoding (`DFlash2`, native MTP, SAM) and the HTTP server. The quantization work is what makes a 27B hybrid-attention model fit in `16 GiB`; the kernel work is what keeps decode at the memory roofline (`~445 GB/s` sustained on this board) and prefill saturated.
 
 > **Experimental research software:** Goss is specialized for a narrow hardware and model envelope and is not recommended for general daily use. For a production inference driver, use [`llama.cpp`](https://github.com/ggml-org/llama.cpp) or [`vLLM`](https://github.com/vllm-project/vllm).
 
-- **Research Corpus, Methodology & Data:** [`AgentAtelier/goss-research`](https://github.com/AgentAtelier/goss-research)
-- **Pre-Packed GPTQ Model Bundle (Apache-2.0):** [`AgentAtelier/Qwen3.8-27b-rx6800`](https://huggingface.co/AgentAtelier/Qwen3.8-27b-rx6800) (`W4_G256` GPTQ trunk + `W4_H1024` head + `DFlash2` drafter)
+- **This repository — the Goss engine:** HIP kernels, `.goss` packers, evaluation harnesses and the OpenAI-compatible server.
+- **Research corpus, methodology & data:** [`AgentAtelier/goss-research`](https://github.com/AgentAtelier/goss-research) (measurement methodology, portability-tagged findings, negative results, sanitized corpora).
+- **Pre-packed GPTQ model bundle (Apache-2.0):** [`AgentAtelier/Qwen3.8-27b-rx6800`](https://huggingface.co/AgentAtelier/Qwen3.8-27b-rx6800) (`W4_G256` GPTQ trunk + `W4_H1024` head + `DFlash2` drafter).
+- **Citing Goss:** [`CITATION.cff`](CITATION.cff).
 
-## Headline Results (RX 6800, 16 GiB VRAM, `197 W / -75 mV`)
+## Headline Results (one RX 6800, 16 GiB VRAM, `197 W` / `-75 mV`)
 
-All metrics below measured with zero net GTT change (`mem_info_gtt_used` delta = `0 B` across the run window; see [Hardware Tuning](docs/HARDWARE_TUNING.md)).
+Reference envelope for every row: `197 W` cap + `-75 mV` (`sclk_med = 2320 MHz`), net `mem_info_gtt_used` delta `0 B` over the measured window, KV paged `Q8/Q8` + Mean-Key, `ctx = 163840` unless stated. These are single-lease measurements on one board, not an independent reproduction; throughput differences under `~3%` are unresolved ([`docs/BENCHMARKS.md` §1](docs/BENCHMARKS.md)).
 
-| Configuration | Workload / Metric | Result | Notes |
-|---|---|---:|---|
-| **`a4-dflash`** (GPTQ W4 + `W4_H1024` + `DFlash2`) | Live HTTP decode (`code` / `prose` / `39K`) | **`90.5 / 89.9 / 75.9 tok/s`** | `pool=65536`, `464 MiB` free VRAM |
-| **`a4-dflash`** (GPTQ W4 + `W4_H1024`) | 64K raw prefill | **`859.6 tok/s`** | `0 GiB` host-to-device paging |
-| **`a4-dflash`** (GPTQ W4 + `W4_H1024`) | 2K BF16-teacher KLD / 64K KLD | **`0.0825` / `0.0268`** | `mean PPL 2.79`; `10/10` 64K+128K needles |
-| **`a4-dflash`** (GPTQ W4 + `W4_H1024`) | HellaSwag (`N=500`, item-paired) | **`69.6%`** (`348/500`) | Wilson 95% CI `[65.4%, 73.5%]` |
-| **`a4-dflash`** *(earlier RTN 4-bit pack)* | HumanEval (`164` tasks) | **`161/164` (`98.2%`)** | `137.5 tok/s` mean (`131.8` agg decode); not yet rerun on GPTQ pack |
-| **`vnext`** (MLA + INT8 indexer) | `128K` retrieval-validated / `262K` operational HTTP | **`128K` (`5/5` needles) / `262K` HTTP** | `594.1 tok/s` 128K prefill (`1,688 MiB` free); `358 MiB` free @ `262K` (`0 GiB` H2D; quality not yet measured at `262K`) |
-| **`nl4-precision`** (`NL4` GPTQ + `W8_ROW`) | 2K BF16-teacher KLD / HellaSwag (`N=500`) | **`0.0539` / `71.2%`** | `0.0175` 64K KLD; `356/500` HellaSwag |
+### Throughput & memory
 
+| Preset / pack (speculation) | Workload | `pool` / `active` | Throughput | VRAM headroom |
+|---|---|---|---:|---:|
+| **`a4-dflash`** — GPTQ `W4_G256` + `W4_H1024`, `DFlash2`+`SAM` | HTTP greedy decode, `256` tok, `812`-tok code prompt | `65536` / `16384` | **`90.5 tok/s`** (`τ=3.61`) | `464 MiB` free |
+| **`a4-dflash`** (same pack) | HTTP greedy decode, `256` tok, `996`-tok prose prompt | `65536` / `16384` | **`89.9 tok/s`** (`τ=3.61`) | `464 MiB` free |
+| **`a4-dflash`** (same pack) | HTTP greedy decode, `256` tok, `39,458`-tok prompt | `65536` / `16384` | **`75.9 tok/s`** (`τ=3.71`) | `464 MiB` free |
+| **`a4-dflash`** (same pack) | 64K prefill, `corpus_ext_131k` | `65536` / `16384` | **`859.6 tok/s`** (`0 GiB` H2D) | — |
+| **`vnext`** — GPTQ `W4` + MLA + `W8 o` | 126K prefill, `128K` needles | `40960` / `16384` | **`594.1 tok/s`** (`0 GiB` H2D) | `1,688 MiB` free |
+| **`oracle`** — `W4` + `W8_ROW`, no speculation | HTTP greedy decode (reference baseline) | `81920` / `16384` | `28.0 / 28.0 / 25.8 tok/s` (`code` / `prose` / `39K`) | `488 MiB` free |
+
+### Quality & retrieval (same packs, stated reference distributions)
+
+| Preset / pack | Metric | Result |
+|---|---|---:|
+| **`a4-dflash`** (GPTQ) | 2K 3-domain KLD vs **BF16 teacher** (`code_2k`, `prose_2k`, `math_real_2k`) | **`0.0825`** mean, PPL `2.79` |
+| **`a4-dflash`** (GPTQ) | 64K matched-tail KLD vs dense **`oracle`** (`corpus_ext_131k`) | **`0.0268`** (`Top-1 484/512`) |
+| **`nl4-precision`** (`NL4` GPTQ + `W8_ROW`) | 2K 3-domain KLD vs **BF16 teacher** | **`0.0539`** mean, PPL `2.69` |
+| **`nl4-precision`** (same pack) | 64K matched-tail KLD vs dense **`oracle`** | **`0.0175`** (`Top-1 483/512`) |
+| **`a4-dflash`** (GPTQ) | Cloze needles, `64K` / `128K` populated | **`5/5` / `5/5`** |
+| **`a4-dflash`** (GPTQ) | HellaSwag, `N=500`, item-paired | **`69.6%`** (`348/500`), Wilson 95% CI `[65.4%, 73.5%]` |
+| **`nl4-precision`** | HellaSwag, `N=500` | **`71.2%`** (`356/500`) |
+| **`a4-dflash`** *(earlier RTN 4-bit pack)* | HumanEval, `164` tasks | `161/164` (`98.2%`, `137.5 tok/s` mean); **not** rerun on the GPTQ pack |
+
+- **Two KLD references:** the 2K rows score against exact BF16 teacher logits, the 64K rows against dense `oracle` logits; they are not interchangeable, and only the 2K column is an absolute quantization-error estimate.
+- **Context, not allocation:** `vnext` is retrieval-validated through `128K` and allocation/HTTP-validated at `262K` (`358 MiB` free, `0 GiB` H2D), but quality is **not** measured at `262K`.
 - **Zero-spill RDNA2 kernels:** `185/185` HIP kernels pass static HSACO verification (`SCR=0, VSpill=0, SSpill=0`) using split-TU compilation (`-mcumode` vs `WGP`).
 - **GPU-free build & verification:** Compilation (using ROCm `hipcc`), unit/ASan suites, HSACO audits, and `--dry-run` VRAM ledger validation all run without an attached GPU.
 

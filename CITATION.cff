@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use Goss or its measured results in academic work, please cite it as below."
+title: "Goss: a C++20/HIP LLM inference engine for AMD RDNA2 (RX 6800, gfx1030)"
+abstract: >-
+  Goss is an experimental C++20/HIP inference engine, weight packer suite and
+  OpenAI-compatible HTTP/SSE server that runs 27B hybrid Gated DeltaNet + GQA
+  models in 16 GiB of VRAM on a single AMD Radeon RX 6800 (RDNA2, gfx1030),
+  using 4-bit GPTQ/NL4 weights, a paged Q8/Q8 KV cache, integer-dot kernels and
+  DFlash2 speculative decoding.
+type: software
+authors:
+  - name: "AgentAtelier"
+repository-code: "https://github.com/AgentAtelier/goss-rdna2"
+url: "https://github.com/AgentAtelier/goss-rdna2"
+license: MIT
+keywords:
+  - llm-inference
+  - hip
+  - rocm
+  - rdna2
+  - gfx1030
+  - gpu-optimization
+  - quantization
+  - gptq
+  - speculative-decoding
+references:
+  - type: dataset
+    title: "Goss Research: empirical corpus and methodology for hardware-specialized LLM inference"
+    authors:
+      - name: "AgentAtelier"
+    repository-code: "https://github.com/AgentAtelier/goss-research"
+    license: CC-BY-4.0

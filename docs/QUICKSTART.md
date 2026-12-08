@@ -1,4 +1,4 @@
-# Quickstart
+# Quickstart — GPU-free build, `.goss` weight staging and OpenAI-compatible serving
 
 End-to-end guide to building Goss without a GPU, staging or packing `.goss` weights, dry-running the 4-tier VRAM ledger, and serving OpenAI-compatible HTTP/SSE endpoints on an AMD Radeon RX 6800 (`gfx1030`).
 
