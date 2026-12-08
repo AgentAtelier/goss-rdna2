@@ -1,0 +1,30 @@
+# Build outputs
+build/
+bin/
+config.local.mk
+.venv-rocm/
+
+# Offload / audit intermediates
+*.fatbin
+*.hsaco
+
+# Model weights, packs, and runtime artifacts
+models/*
+!models/ARTIFACTS.json
+!models/README.md
+data/
+results/
+*.goss
+*.g2ml
+*.g2mt
+*.g2dm
+*.g2md
+*.bin
+*.gguf
+*.safetensors
+*.pt
+
+# Python & profiling
+__pycache__/
+*.pyc
+.rocprofv3/

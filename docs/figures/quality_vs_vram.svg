@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 450" width="860" height="450" role="img" aria-label="Quantization &amp; Long-Context Quality (BF16-Teacher KLD, Lower is Better)">
+  <rect width="860" height="450" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="32" y="34" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Quantization &amp; Long-Context Quality (BF16-Teacher KLD, Lower is Better)</text>
+  <text x="32" y="54" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#64748b">Promoting v0.5 GPTQ + W4_H1024 v2 cut 2K KLD by 44.2% at identical speed and saved 325.9 MiB VRAM vs W8_ROW head</text>
+  <rect x="32" y="72" width="12" height="12" rx="2.5" fill="#2563eb"/>
+  <text x="50" y="82" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#0f172a">2K 3-domain mean KLD (vs BF16)</text>
+  <rect x="307" y="72" width="12" height="12" rx="2.5" fill="#0d9488"/>
+  <text x="325" y="82" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#0f172a">64K matched-tail KLD (vs oracle dense)</text>
+  <line x1="275.0" y1="110" x2="275.0" y2="399" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="275.0" y="415" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b">0.00</text>
+  <line x1="398.8" y1="110" x2="398.8" y2="399" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="398.8" y="415" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b">0.05</text>
+  <line x1="522.6" y1="110" x2="522.6" y2="399" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="522.6" y="415" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b">0.10</text>
+  <line x1="646.4" y1="110" x2="646.4" y2="399" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="646.4" y="415" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b">0.15</text>
+  <line x1="770.2" y1="110" x2="770.2" y2="399" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="770.2" y="415" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b">0.20</text>
+  <text x="265" y="132" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">nl4-precision (NL4 v2 + W8_ROW)</text>
+  <rect x="275" y="120" width="133.4" height="12" rx="2" fill="#2563eb"/>
+  <text x="414.4" y="130" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#2563eb">0.0539</text>
+  <rect x="275" y="135" width="43.4" height="12" rx="2" fill="#0d9488"/>
+  <text x="324.4" y="145" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#0d9488">0.0175</text>
+  <text x="265" y="173" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#0f172a">oracle (W4 + W8_ROW + FP32 P@V)</text>
+  <rect x="275" y="161" width="189.4" height="12" rx="2" fill="#2563eb"/>
+  <text x="470.4" y="171" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#2563eb">0.0765</text>
+  <text x="279" y="186" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-style="italic" fill="#64748b">64K dense reference baseline (0.0000)</text>
+  <text x="265" y="214" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#0f172a">v0.5 + W8_ROW (control)</text>
+  <rect x="275" y="202" width="196.9" height="12" rx="2" fill="#2563eb"/>
+  <text x="477.9" y="212" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#2563eb">0.0795</text>
+  <rect x="275" y="217" width="58.5" height="12" rx="2" fill="#0d9488"/>
+  <text x="339.5" y="227" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#0d9488">0.0236</text>
+  <text x="265" y="255" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">a4-dflash v2 (v0.5 + W4_H1024)</text>
+  <rect x="275" y="243" width="204.3" height="12" rx="2" fill="#2563eb"/>
+  <text x="485.3" y="253" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#2563eb">0.0825</text>
+  <rect x="275" y="258" width="66.3" height="12" rx="2" fill="#0d9488"/>
+  <text x="347.3" y="268" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#0d9488">0.0268</text>
+  <text x="265" y="296" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#0f172a">vnext v2 (v0.5 + W4_H1024 + MLA)</text>
+  <rect x="275" y="284" width="355.2" height="12" rx="2" fill="#2563eb"/>
+  <text x="636.2" y="294" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#2563eb">0.1434</text>
+  <rect x="275" y="299" width="172.0" height="12" rx="2" fill="#0d9488"/>
+  <text x="453.0" y="309" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#0d9488">0.0695</text>
+  <text x="265" y="337" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#0f172a">a4-dflash v0 (RTN trunk)</text>
+  <rect x="275" y="325" width="366.0" height="12" rx="2" fill="#2563eb"/>
+  <text x="647.0" y="335" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#2563eb">0.1478</text>
+  <rect x="275" y="340" width="101.4" height="12" rx="2" fill="#0d9488"/>
+  <text x="382.4" y="350" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#0d9488">0.0410</text>
+  <text x="265" y="378" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#0f172a">vnext v0 (RTN trunk + MLA)</text>
+  <rect x="275" y="366" width="474.1" height="12" rx="2" fill="#2563eb"/>
+  <text x="755.1" y="376" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#2563eb">0.1915</text>
+  <rect x="275" y="381" width="194.6" height="12" rx="2" fill="#0d9488"/>
+  <text x="475.6" y="391" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#0d9488">0.0786</text>
+  <text x="32" y="436" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748b">2K KLD averaged over code_2k, prose_2k, math_real_2k vs BF16 teacher; 64K matched-tail on corpus_ext_131k. All builds pass 10/10 64K+128K needles.</text>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="860" height="420" role="img" aria-label="Power Cap &amp; Undervolt Efficiency vs. Silent Numerical Corruption Cliff">
+  <rect width="860" height="420" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="32" y="34" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Power Cap &amp; Undervolt Efficiency vs. Silent Numerical Corruption Cliff</text>
+  <text x="32" y="54" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#64748b">197 W / -75 mV beats warm 215 W / 0 mV (+11.5–13.2% tok/W), while -95 mV causes silent bit flips with zero GPU crashes</text>
+  <rect x="32" y="84" width="440" height="288" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="50" y="108" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Operating Point Sweep (a4-dflash, PR3)</text>
+  <text x="54" y="132" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">215 W / 0 mV (stock)</text>
+  <text x="439" y="132" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b">94.0 °C</text>
+  <rect x="54" y="140" width="263.8" height="15" rx="2.5" fill="#475569"/>
+  <text x="323.8" y="152" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#475569">822.7 tok/s (64K PF)</text>
+  <rect x="54" y="160" width="214.2" height="15" rx="2.5" fill="#475569" opacity="0.72"/>
+  <text x="274.2" y="172" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#475569">134.4 tok/s (N=8 dec)</text>
+  <text x="54" y="204" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">215 W / -75 mV</text>
+  <text x="439" y="204" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b">208–210 W</text>
+  <rect x="54" y="212" width="273.9" height="15" rx="2.5" fill="#0d9488"/>
+  <text x="333.9" y="224" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#0d9488">854.3 tok/s (64K PF)</text>
+  <rect x="54" y="232" width="218.6" height="15" rx="2.5" fill="#0d9488" opacity="0.72"/>
+  <text x="278.6" y="244" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#475569">137.2 tok/s (N=8 dec)</text>
+  <text x="54" y="276" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">197 W / -75 mV (standing)</text>
+  <text x="439" y="276" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b">91.0 °C (-18 W)</text>
+  <rect x="54" y="284" width="273.6" height="15" rx="2.5" fill="#2563eb"/>
+  <text x="333.6" y="296" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#2563eb">853.3 tok/s (64K PF)</text>
+  <rect x="54" y="304" width="216.0" height="15" rx="2.5" fill="#2563eb" opacity="0.72"/>
+  <text x="276.0" y="316" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#475569">135.5 tok/s (N=8 dec)</text>
+  <text x="54" y="356" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#2563eb">HumanEval 164 wall-clock: 1,137.8 s (215W/0mV) -&gt; 983.5 s (-13.6%)</text>
+  <rect x="492" y="84" width="336" height="288" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="510" y="108" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Undervolt Parity Boundary (197 W)</text>
+  <rect x="510" y="128" width="300" height="44" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="522" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" fill="#16a34a">0 mV to -50 mV</text>
+  <text x="522" y="163" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#0f172a">Conservative safe zone (+35 mV margin)</text>
+  <rect x="510" y="184" width="300" height="44" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="522" y="202" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" fill="#2563eb">-65 mV to -75 mV</text>
+  <text x="522" y="219" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#0f172a">Standing testbed cap (+10 mV margin)</text>
+  <rect x="510" y="240" width="300" height="44" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="522" y="258" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" fill="#d97706">-85 mV</text>
+  <text x="522" y="275" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#0f172a">Highest bit-exact pass on PR4 PV3</text>
+  <rect x="510" y="296" width="300" height="44" rx="6" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.2"/>
+  <text x="522" y="314" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" fill="#e11d48">-95 mV</text>
+  <text x="522" y="331" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#0f172a">SILENT LOGIT HASH FLIP (zero crashes!)</text>
+  <text x="510" y="358" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748b">Lesson: hardware tuning requires parity verification, not just crash tests.</text>
+  <text x="32" y="406" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748b">Measured on reference RX 6800 (gfx1030, 0x73bf). Undervolt margins are silicon-specific; validate per card with bin/goss-eval.</text>
+</svg>

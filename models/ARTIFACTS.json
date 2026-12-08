@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-12-08T01:20:46Z",
+  "standalone_token_remap": {
+    "path": "models/tokenizers/p1g-eu-token-remap-135400.bin",
+    "vocab_size": 135400,
+    "bytes": 541600,
+    "sha256": "61a9fb09d0b59375c007dbc5df0c2b2c5b94343e6c9c52b0428072d7e766dc9c"
+  },
+  "artifacts": [
+    {
+      "id": "daisyrose-w4h1024-p1g",
+      "path": "models/trunks/daisyrose-27b-w4h1024-p1g.goss",
+      "kind": "trunk",
+      "status": "present",
+      "builds": [
+        "a4-dflash",
+        "a4-mtp",
+        "vnext",
+        "minimal"
+      ],
+      "format": "goss-v2",
+      "bytes": 14115283712,
+      "sha256": "21a14dbd6c56937a17b434f88fadedf500148f38cb78456b726de123104eeed4",
+      "goss": {
+        "format_version": 2,
+        "trunk_encoding": "w4",
+        "header_dir_sha256": "3130688a3952a7d5be11e340d0e83dc72f9118f6ca8266e7c81262690dc77aab",
+        "tensor_count": 755,
+        "vocab_size": 135400,
+        "n_layers": 64,
+        "d_model": 5120,
+        "d_ff": 17408,
+        "head_tier": "W4_G256"
+      },
+      "notes": "v0.5 GPTQ SymW4G256 trunk + W4_G256 H1024 output.weight (v2 splice via packers/splice_goss_head.py)"
+    },
+    {
+      "id": "daisyrose-w4h1024-w8head-p1g",
+      "path": "models/trunks/daisyrose-27b-w4h1024-w8head-p1g.goss",
+      "kind": "trunk",
+      "status": "present",
+      "builds": [
+        "oracle"
+      ],
+      "format": "goss-v1",
+      "bytes": 14457033216,
+      "sha256": "fec09e2c111a5d39742ff05a4b2d219b0cc50a450d2252d9d1b7c3cd58ced9a0",
+      "goss": {
+        "format_version": 1,
+        "trunk_encoding": "w4",
+        "header_dir_sha256": "b58eabdbe488139981b4569c746ebd5923077d9b978454ef6a2fb34976ddb244",
+        "tensor_count": 755,
+        "vocab_size": 135400,
+        "n_layers": 64,
+        "d_model": 5120,
+        "d_ff": 17408,
+        "head_tier": null
+      },
+      "notes": "SymW4G256 trunk + W8_ROW output.weight (base for NL4 calibration)"
+    },
+    {
+      "id": "obit-mallard-w4h1024-p1g",
+      "path": "models/trunks/obit-mallard-1.0-27b-w4h1024-p1g.goss",
+      "kind": "trunk",
+      "status": "present",
+      "builds": [
+        "mallard"
+      ],
+      "format": "goss-v1",
+      "bytes": 14115283712,
+      "sha256": "910aca3d173e881d2d1719d8713d830a929a55f1ee21932a6dfdc319f249094b",
+      "goss": {
+        "format_version": 1,
+        "trunk_encoding": "w4",
+        "header_dir_sha256": "f4709d12238e21db15071dde64022781793aaee752ea6eaf4441781c2da9dc97",
+        "tensor_count": 755,
+        "vocab_size": 135400,
+        "n_layers": 64,
+        "d_model": 5120,
+        "d_ff": 17408,
+        "head_tier": null
+      },
+      "notes": "Obit-Mallard-1.0-27B SymW4G256 trunk + W4_G256 H1024 output.weight"
+    },
+    {
+      "id": "daisyrose-nl4-i8-g256-p1g",
+      "path": "models/trunks/daisyrose-27b-nl4-i8-g256-p1g.goss",
+      "kind": "trunk",
+      "status": "present",
+      "builds": [
+        "nl4-precision"
+      ],
+      "format": "goss-v2",
+      "bytes": 14457033216,
+      "sha256": "f055c1c2dfa978c79cb4d4aa7b1cb6ce4cdc252be89e8889d581af151c7b7c83",
+      "goss": {
+        "format_version": 2,
+        "trunk_encoding": "nl4",
+        "header_dir_sha256": "0c2e841002ab1bb83ba59ffca009c6a8b205210949c99901f0297111a24d2800",
+        "tensor_count": 755,
+        "vocab_size": 135400,
+        "n_layers": 64,
+        "d_model": 5120,
+        "d_ff": 17408,
+        "head_tier": "W8_ROW"
+      },
+      "notes": "64-layer GPTQ Nl4I8G256 v2 trunk (nosq 64/64, W8_ROW head)"
+    },
+    {
+      "id": "obit-mallard-w8mla",
+      "path": "models/sidecars/obit-mallard-1.0-27b-w8mla.g2ml",
+      "kind": "mla_sidecar",
+      "status": "present",
+      "builds": [
+        "mallard"
+      ],
+      "format": "g2ml-v1",
+      "bytes": 265535488,
+      "sha256": "b76b30e5f4084c108d9195e00bade2cf6d91436798456d140b829845725c1c15"
+    },
+    {
+      "id": "obit-mallard-w8o-sidecar",
+      "path": "models/sidecars/obit-mallard-1.0-27b-w8o-sidecar.bin",
+      "kind": "w8_gqa_sidecar",
+      "status": "present",
+      "builds": [
+        "mallard"
+      ],
+      "format": "g2w8-v1",
+      "bytes": 671547648,
+      "sha256": "938232f3a7c4c62113bfd7dce9ee02bdcbb782b6f0aead4440c8ed084ee1597c"
+    },
+    {
+      "id": "daisyrose-vnext-mla",
+      "path": "models/sidecars/daisyrose-27b-vnext-mla.g2ml",
+      "kind": "mla_sidecar",
+      "status": "present",
+      "builds": [
+        "vnext"
+      ],
+      "format": "g2ml-v1",
+      "bytes": 239899136,
+      "sha256": "0f9e1d81252a6f967a77402e573461aef46080a92eda8289e222f151d65ebd68"
+    },
+    {
+      "id": "daisyrose-vnext-w8o-sidecar",
+      "path": "models/sidecars/daisyrose-27b-vnext-w8o-sidecar.bin",
+      "kind": "w8_gqa_sidecar",
+      "status": "present",
+      "builds": [
+        "vnext"
+      ],
+      "format": "g2w8-v1",
+      "bytes": 671547648,
+      "sha256": "34cdd025174b314ea1e046cbe4eed7f63f4eaa2dde19f426267fd5c68193ecc1"
+    },
+    {
+      "id": "daisyrose-w8-gqa-sidecar",
+      "path": "models/sidecars/daisyrose-27b-w8-gqa-sidecar.bin",
+      "kind": "w8_gqa_sidecar",
+      "status": "present",
+      "builds": [
+        "nl4-precision",
+        "oracle"
+      ],
+      "format": "g2w8-v1",
+      "bytes": 671547648,
+      "sha256": "556ce73d8955aeac6ad98d787bdcc2605f05e6afaed1296cada657fdb2f00368"
+    },
+    {
+      "id": "dflash2-qwen38-27b-w4g256-p1g",
+      "path": "models/drafters/dflash2-qwen38-27b-w4g256-p1g.g2dm",
+      "kind": "drafter",
+      "status": "present",
+      "builds": [
+        "a4-dflash",
+        "mallard"
+      ],
+      "format": "g2dm-v1",
+      "bytes": 948817920,
+      "sha256": "137209e1efd56cc2d0d074c0c34b1a36258f352a8944bf70a4c8f9472c8a7512"
+    },
+    {
+      "id": "dmtp-qwen38-27b-w4g256-p1g",
+      "path": "models/drafters/dmtp-qwen38-27b-w4g256-p1g.g2dm",
+      "kind": "drafter",
+      "status": "present",
+      "builds": [
+        "vnext"
+      ],
+      "format": "g2dm-v1",
+      "bytes": 954060800,
+      "sha256": "20cb527db5477b4c0cad6ab8f53048c9a1928bbc9f269bd77b0ecb34556189c6"
+    },
+    {
+      "id": "daisyrose-mall-dmtp",
+      "path": "models/drafters/daisyrose-27b-mall-dmtp.g2dm",
+      "kind": "drafter",
+      "status": "present",
+      "builds": [
+        "vnext"
+      ],
+      "format": "g2dm-v1",
+      "bytes": 60677376,
+      "sha256": "7d37fb895df5c28b810e26f478b7971775aa68587efab1feafd4716e8c874b8b"
+    },
+    {
+      "id": "daisyrose-native-mtp-nl4",
+      "path": "models/drafters/daisyrose-27b-mtp-nl4-i8-g256.g2mt",
+      "kind": "drafter",
+      "status": "present",
+      "builds": [
+        "a4-mtp",
+        "nl4-precision"
+      ],
+      "format": "g2mt-v1",
+      "bytes": 215779840,
+      "sha256": "6d45bf9e8b16cfe4568b69e4564c792617d9e5f2cc02e95e5ca29121814a6741"
+    },
+    {
+      "id": "daisyrose-mall-drafter-d2048-v32k",
+      "path": "models/drafters/daisyrose-27b-mall-drafter-d2048-v32k.g2md",
+      "kind": "drafter",
+      "status": "present",
+      "builds": [
+        "vnext"
+      ],
+      "format": "g2md-v1",
+      "bytes": 79576320,
+      "sha256": "cd8c0d6dd4a970c1367c3a3b8e1b7f54c61381471a83a19d7e640fcf699f93e5"
+    },
+    {
+      "id": "daisyrose-tokenizer",
+      "path": "models/tokenizers/daisyrose-27b-tokenizer.json",
+      "kind": "tokenizer",
+      "status": "present",
+      "builds": [
+        "a4-dflash",
+        "a4-mtp",
+        "vnext",
+        "oracle",
+        "nl4-precision",
+        "minimal"
+      ],
+      "format": "hf-tokenizer-json",
+      "bytes": 12809320,
+      "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+      "id": "obit-mallard-tokenizer",
+      "path": "models/tokenizers/obit-mallard-1.0-27b-tokenizer.json",
+      "kind": "tokenizer",
+      "status": "present",
+      "builds": [
+        "mallard"
+      ],
+      "format": "hf-tokenizer-json",
+      "bytes": 12809320,
+      "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+      "id": "p1g-eu-token-remap-135400",
+      "path": "models/tokenizers/p1g-eu-token-remap-135400.bin",
+      "kind": "token_remap",
+      "status": "present",
+      "builds": [
+        "a4-dflash",
+        "a4-mtp",
+        "mallard",
+        "vnext",
+        "oracle",
+        "nl4-precision",
+        "minimal"
+      ],
+      "format": "u32-le-135400",
+      "bytes": 541600,
+      "sha256": "61a9fb09d0b59375c007dbc5df0c2b2c5b94343e6c9c52b0428072d7e766dc9c",
+      "notes": "Standalone P1G-EU uint32 token_remap[135400] decoupled from 14 GiB .goss files"
+    }
+  ]
+}
